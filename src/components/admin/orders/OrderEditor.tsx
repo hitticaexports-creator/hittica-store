@@ -40,7 +40,7 @@ export default function OrderEditor({
     e.preventDefault();
     setBusy(true);
     setMsg(null);
-    const res = await adminFetch<{ status: string; trackingNumber: string | null; notes: string | null; restocked: number }>(
+    const res = await adminFetch<{ status: string; trackingNumber: string | null; notes: string | null; restocked: number; emailed: string | null }>(
       `/api/admin/orders/${orderId}`,
       { method: "PATCH", body: { status, trackingNumber: tracking, notes, restock: canRestock && restock } },
     );
@@ -56,7 +56,13 @@ export default function OrderEditor({
     setNotes(next.notes);
     setMsg({
       ok: true,
-      text: res.data.restocked ? `Saved — ${res.data.restocked} units returned to stock.` : "Order updated.",
+      text: [
+        res.data.restocked ? `Saved — ${res.data.restocked} units returned to stock.` : "Order updated.",
+        res.data.emailed === "SHIPPED" ? "Dispatch email sent to the client." : null,
+        res.data.emailed === "DELIVERED" ? "Delivery & review email sent to the client." : null,
+      ]
+        .filter(Boolean)
+        .join(" "),
     });
     router.refresh();
   }
@@ -72,6 +78,9 @@ export default function OrderEditor({
           ))}
         </select>
       </Field>
+      {(status === "SHIPPED" || status === "DELIVERED") && status !== saved.status && (
+        <p className="-mt-2 text-xs text-taupe">Saving emails the client a {status === "SHIPPED" ? "dispatch notice" : "delivery note with a review link"}.</p>
+      )}
       {status === "SHIPPED" && !tracking && <p className="-mt-2 text-xs text-cognac">Add a tracking number so the client can follow the parcel.</p>}
       {canRestock && (
         <label className="flex items-start gap-3 text-sm">

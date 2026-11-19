@@ -1,5 +1,6 @@
 import "server-only";
 import { revalidateTag } from "next/cache";
+import { scheduleEmail, sendOrderPlacedEmail } from "@/lib/order-emails.server";
 import { cookies } from "next/headers";
 import { randomInt } from "node:crypto";
 import { getSession } from "@/lib/auth";
@@ -311,6 +312,8 @@ export async function finalizeOrder(orderId: string) {
   if (finalized) {
     revalidateTag("products", { expire: 0 });
     for (const s of slugs) revalidateTag(`product:${s}`, { expire: 0 });
+    // Exactly once per paid order (Stripe, PayPal, webhook or demo): confirmation + PDF invoice.
+    scheduleEmail(() => sendOrderPlacedEmail(orderId));
   }
   return finalized;
 }

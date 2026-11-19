@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
+import { readOtpTicket } from "@/lib/otp.server";
 import type { Role } from "@/generated/prisma/enums";
 
 export const authOptions: NextAuthOptions = {
@@ -36,6 +37,23 @@ export const authOptions: NextAuthOptions = {
           image: user.image,
           role: user.role,
         };
+      },
+    }),
+    // Passwordless: a ticket from /api/auth/otp/verify (customers only).
+    CredentialsProvider({
+      id: "email-otp",
+      name: "Email code",
+      credentials: { ticket: { label: "Ticket", type: "text" } },
+      async authorize(credentials) {
+        const t = readOtpTicket(credentials?.ticket);
+        if (!t) return null;
+        const user = await prisma.user.findUnique({ where: { email: t.email } });
+        if (!user || user.role === "ADMIN") return null;
+        if (!user.emailVerified) {
+          // A successful code proves the mailbox, whichever flow it came from.
+          await prisma.user.update({ where: { id: user.id }, data: { emailVerified: new Date() } });
+        }
+        return { id: user.id, email: user.email, name: user.name, image: user.image, role: user.role };
       },
     }),
   ],

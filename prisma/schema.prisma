@@ -331,3 +331,20 @@ model TicketReply {
 
   @@index([ticketId])
 }
+
+/// One-time email codes for passwordless sign-in and email verification.
+model EmailOtp {
+  id        String   @id @default(cuid())
+  email     String
+  /// HMAC-SHA256 of the 6-digit code (never stored in clear)
+  codeHash  String
+  /// "LOGIN" | "VERIFY"
+  purpose   String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  /// Set once the code has been used successfully
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([email, purpose])
+}

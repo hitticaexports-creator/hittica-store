@@ -2,6 +2,7 @@ import { expireTags, withAdmin } from "@/lib/admin/api";
 import { ORDER_STATUSES, type OrderStatusKey } from "@/lib/admin/constants";
 import { fail, json, readBody, str } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
+import { scheduleEmail, sendOrderStatusEmail } from "@/lib/order-emails.server";
 
 const CLOSED: OrderStatusKey[] = ["CANCELLED", "REFUNDED"];
 
@@ -75,6 +76,14 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/admin/orders/[
       expireTags("products", ...slugs.map((s) => `product:${s.slug}`));
     }
 
-    return json({ ...updated, updatedAt: updated.updatedAt.toISOString(), restocked: restock ? units : 0 });
+    // Notify the client when an order newly becomes Shipped or Delivered.
+    let emailed: "SHIPPED" | "DELIVERED" | null = null;
+    if ((updated.status === "SHIPPED" || updated.status === "DELIVERED") && updated.status !== order.status) {
+      emailed = updated.status;
+      const s = updated.status;
+      scheduleEmail(() => sendOrderStatusEmail(id, s));
+    }
+
+    return json({ ...updated, emailed, updatedAt: updated.updatedAt.toISOString(), restocked: restock ? units : 0 });
   });
 }

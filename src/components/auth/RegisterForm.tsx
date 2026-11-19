@@ -6,6 +6,7 @@ import { signIn } from "next-auth/react";
 import { useState, type FormEvent } from "react";
 import { btnPrimary, inputBase } from "@/components/ui/atoms";
 import { safeCallback } from "@/components/auth/LoginForm";
+import OtpCodeStep, { requestOtp } from "@/components/auth/OtpCodeStep";
 
 export default function RegisterForm() {
   const router = useRouter();
@@ -14,6 +15,7 @@ export default function RegisterForm() {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState<{ resendIn: number } | null>(null);
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -30,6 +32,14 @@ export default function RegisterForm() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not create account");
+      // Verify the mailbox with an emailed code; that also signs the client in.
+      const otp = await requestOtp(form.email.trim(), "VERIFY");
+      if (otp.ok) {
+        setBusy(false);
+        setVerifying({ resendIn: otp.resendIn });
+        return;
+      }
+      // Couldn't send a code: fall back to a password sign-in so the account is usable.
       const login = await signIn("credentials", { email: form.email, password: form.password, redirect: false });
       if (!login || login.error) throw new Error("Account created — please sign in.");
       router.replace(callbackUrl);
@@ -38,6 +48,23 @@ export default function RegisterForm() {
       setBusy(false);
       setError(err instanceof Error ? err.message : "Could not create account");
     }
+  }
+
+  if (verifying) {
+    return (
+      <div className="space-y-6">
+        <p className="font-display text-[10px] uppercase tracking-[0.35em] text-cognac">One last step — verify your email</p>
+        <OtpCodeStep
+          email={form.email.trim().toLowerCase()}
+          purpose="VERIFY"
+          initialResendIn={verifying.resendIn}
+          onSignedIn={() => {
+            router.replace(callbackUrl);
+            router.refresh();
+          }}
+        />
+      </div>
+    );
   }
 
   return (

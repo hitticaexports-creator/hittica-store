@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { useState, type FormEvent } from "react";
+import OtpCodeStep, { requestOtp } from "@/components/auth/OtpCodeStep";
 import { btnPrimary, inputBase } from "@/components/ui/atoms";
 
 /** Only allow same-site relative redirects. */
@@ -11,19 +12,29 @@ export function safeCallback(raw: string | null, fallback = "/account") {
   return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : fallback;
 }
 
+type Mode = "code" | "password";
+
 export default function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const callbackUrl = safeCallback(params.get("callbackUrl"));
   const adminOnly = params.get("reason") === "admin";
+  // Admins always use their password; customers default to an email code.
+  const [mode, setMode] = useState<Mode>(adminOnly ? "password" : "code");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [codeSent, setCodeSent] = useState<{ resendIn: number } | null>(null);
   const [error, setError] = useState<string | null>(
     params.get("error") === "CredentialsSignin" ? "Email or password is incorrect." : null,
   );
 
-  async function submit(e: FormEvent) {
+  const done = () => {
+    router.replace(callbackUrl);
+    router.refresh();
+  };
+
+  async function submitPassword(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
@@ -33,47 +44,106 @@ export default function LoginForm() {
       setError("Email or password is incorrect.");
       return;
     }
-    router.replace(callbackUrl);
-    router.refresh();
+    done();
   }
 
+  async function sendCode(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const r = await requestOtp(email.trim(), "LOGIN");
+    setBusy(false);
+    if (!r.ok) {
+      setError(r.error);
+      return;
+    }
+    setCodeSent({ resendIn: r.resendIn });
+  }
+
+  const tabs = (
+    <div className="grid grid-cols-2 border border-hairline" role="tablist" aria-label="Sign-in method">
+      {(
+        [
+          ["code", "Email code"],
+          ["password", "Password"],
+        ] as const
+      ).map(([m, l]) => (
+        <button
+          key={m}
+          type="button"
+          role="tab"
+          aria-selected={mode === m}
+          onClick={() => {
+            setMode(m);
+            setError(null);
+            setCodeSent(null);
+          }}
+          className={`py-3 font-display text-[10px] uppercase tracking-[0.28em] transition-colors ${
+            mode === m ? "bg-ink text-canvas" : "text-taupe hover:text-ink"
+          }`}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <form onSubmit={submit} className="space-y-8">
+    <div className="space-y-8">
       {adminOnly && (
         <p role="status" className="border-l border-brass pl-4 text-sm text-ink/80">
           The atelier office is reserved for administrators. Sign in with an admin account to continue.
         </p>
       )}
-      <label className="block">
-        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Email</span>
-        <input
-          type="email"
-          required
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className={inputBase}
+      {tabs}
+
+      {mode === "code" && codeSent ? (
+        <OtpCodeStep
+          email={email.trim().toLowerCase()}
+          purpose="LOGIN"
+          initialResendIn={codeSent.resendIn}
+          onSignedIn={done}
+          onChangeEmail={() => setCodeSent(null)}
         />
-      </label>
-      <label className="block">
-        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Password</span>
-        <input
-          type="password"
-          required
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className={inputBase}
-        />
-      </label>
-      {error && (
-        <p role="alert" className="text-sm text-cognac">
-          {error}
-        </p>
+      ) : (
+        <form onSubmit={mode === "code" ? sendCode : submitPassword} className="space-y-8">
+          <label className="block">
+            <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Email</span>
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={inputBase}
+            />
+          </label>
+          {mode === "password" ? (
+            <label className="block">
+              <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Password</span>
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={inputBase}
+              />
+            </label>
+          ) : (
+            <p className="-mt-3 text-xs text-taupe">We&rsquo;ll email you a 6-digit code — no password needed.</p>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-cognac">
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={busy} className={`${btnPrimary} w-full`}>
+            {mode === "code" ? (busy ? "Sending code…" : "Email me a code") : busy ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
       )}
-      <button type="submit" disabled={busy} className={`${btnPrimary} w-full`}>
-        {busy ? "Signing in…" : "Sign in"}
-      </button>
+
       <p className="text-sm text-taupe">
         New to Hittica?{" "}
         <Link
@@ -83,6 +153,6 @@ export default function LoginForm() {
           Create an account
         </Link>
       </p>
-    </form>
+    </div>
   );
 }

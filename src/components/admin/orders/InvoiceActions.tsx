@@ -19,9 +19,9 @@ export default function InvoiceActions({ orderId, orderNumber }: { orderId: stri
         <ArrowLeft className="size-3.5" strokeWidth={1.25} /> Back to order
       </Link>
       <div className="flex gap-3">
-        <button type="button" onClick={print} className={btnLine}>
+        <a href={`/api/admin/orders/${orderId}/invoice`} download className={btnLine}>
           <Download className="size-3.5" strokeWidth={1.5} /> Download PDF
-        </button>
+        </a>
         <button type="button" onClick={print} className={btnInk}>
           <Printer className="size-3.5" strokeWidth={1.5} /> Print
         </button>
