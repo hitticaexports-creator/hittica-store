@@ -1,22 +1,31 @@
 @import "tailwindcss";
 
-/* ── Hittica design tokens ── */
+/* ── Hittica design tokens — Warm Quiet Luxury (light) ── */
 :root {
-  --obsidian: #0a0a0a;
-  --bone: #f2efe9;
-  --cognac: #9a5b25;
-  --gold: #c5a059;
-  --espresso: #2b1a10;
+  --canvas: #f7f5f0; /* warm alabaster page */
+  --stone: #eae6df; /* studio backdrop behind products */
+  --cream: #faf9f6; /* drawers, modals, inputs */
+  --hairline: #dfdad2; /* 1px rules */
+  --ink: #1a1817; /* deep espresso text & primary buttons */
+  --taupe: #6b655e; /* muted text */
+  --cognac: #9a5b25; /* accent text / active */
+  --brass: #b89352; /* decorative accent */
 }
 
 @theme inline {
-  --color-obsidian: var(--obsidian);
-  --color-bone: var(--bone);
+  --color-canvas: var(--canvas);
+  --color-stone: var(--stone);
+  --color-cream: var(--cream);
+  --color-hairline: var(--hairline);
+  --color-ink: var(--ink);
+  --color-taupe: var(--taupe);
   --color-cognac: var(--cognac);
-  --color-gold: var(--gold);
-  --color-espresso: var(--espresso);
-  --color-background: var(--obsidian);
-  --color-foreground: var(--bone);
+  --color-brass: var(--brass);
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+
+  --shadow-studio: 0 30px 60px -28px rgb(26 24 23 / 0.35), 0 8px 18px -12px rgb(26 24 23 / 0.18);
+  --shadow-float: 0 50px 80px -40px rgb(26 24 23 / 0.45), 0 18px 30px -18px rgb(26 24 23 / 0.25);
 
   --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   --font-display: var(--font-syne), "Syne", var(--font-inter), sans-serif;
@@ -24,19 +33,19 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background: var(--obsidian);
-  color: var(--bone);
+  background: var(--canvas);
+  color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
   background: var(--cognac);
-  color: var(--bone);
+  color: var(--canvas);
 }
 
 /* ── Lenis ── */
@@ -66,7 +75,7 @@ html.has-custom-cursor textarea {
 
 /* ── Focus ── */
 :focus-visible {
-  outline: 1px solid var(--gold);
+  outline: 1px solid var(--cognac);
   outline-offset: 3px;
 }
 
@@ -96,8 +105,8 @@ input[type="search"]::-webkit-search-cancel-button {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  background: var(--obsidian);
-  border: 1px solid var(--gold);
+  background: var(--cream);
+  border: 1px solid var(--ink);
   cursor: grab;
 }
 .range-thumb::-moz-range-thumb {
@@ -105,8 +114,8 @@ input[type="search"]::-webkit-search-cancel-button {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  background: var(--obsidian);
-  border: 1px solid var(--gold);
+  background: var(--cream);
+  border: 1px solid var(--ink);
   cursor: grab;
 }
 .range-thumb::-webkit-slider-runnable-track,

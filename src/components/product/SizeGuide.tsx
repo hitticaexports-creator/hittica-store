@@ -59,15 +59,15 @@ export default function SizeGuide({
       <div className="flex-1 overflow-y-auto p-8 pt-16">
         <Eyebrow>Fit &amp; measurements</Eyebrow>
         <h2 className="mt-4 font-serif text-4xl italic">Size guide</h2>
-        <p className="mt-4 text-sm leading-relaxed text-bone/60">{g.note}</p>
+        <p className="mt-4 text-sm leading-relaxed text-taupe">{g.note}</p>
         <table className="mt-10 w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-bone/15">
+            <tr className="border-b border-ink/20">
               {g.head.map((h) => (
                 <th
                   key={h}
                   scope="col"
-                  className="pb-3 font-display text-[10px] font-normal uppercase tracking-[0.25em] text-gold"
+                  className="pb-3 font-display text-[10px] font-normal uppercase tracking-[0.25em] text-cognac"
                 >
                   {h}
                 </th>
@@ -76,9 +76,9 @@ export default function SizeGuide({
           </thead>
           <tbody>
             {g.rows.map((r) => (
-              <tr key={r[0]} className="border-b border-bone/[0.07]">
+              <tr key={r[0]} className="border-b border-hairline">
                 {r.map((c, i) => (
-                  <td key={i} className={`py-3 tabular-nums ${i === 0 ? "font-serif text-lg" : "text-bone/70"}`}>
+                  <td key={i} className={`py-3 tabular-nums ${i === 0 ? "font-serif text-lg" : "text-ink/70"}`}>
                     {c}
                   </td>
                 ))}
@@ -86,7 +86,7 @@ export default function SizeGuide({
             ))}
           </tbody>
         </table>
-        <p className="mt-10 text-xs leading-relaxed text-bone/40">
+        <p className="mt-10 text-xs leading-relaxed text-taupe">
           Still unsure? Raise a ticket from your account and an atelier specialist will reply within a day.
         </p>
       </div>

@@ -108,8 +108,8 @@ export default function Cursor() {
           height: size,
           opacity: visible ? 1 : 0,
           scale: pressed ? 0.85 : 1,
-          backgroundColor: mode === "view" ? "rgba(197,160,89,0.94)" : "rgba(197,160,89,0)",
-          borderColor: mode === "text" ? "rgba(197,160,89,0)" : "rgba(197,160,89,0.7)",
+          backgroundColor: mode === "view" ? "rgba(26,24,23,0.92)" : "rgba(26,24,23,0)",
+          borderColor: mode === "text" ? "rgba(154,91,37,0)" : "rgba(154,91,37,0.75)",
         }}
         transition={{ type: "spring", stiffness: 300, damping: 26 }}
       >
@@ -120,7 +120,7 @@ export default function Cursor() {
               initial={{ opacity: 0, scale: 0.6 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.6 }}
-              className="font-display text-[10px] uppercase tracking-[0.25em] text-obsidian"
+              className="font-display text-[10px] uppercase tracking-[0.25em] text-canvas"
             >
               {label}
             </motion.span>
@@ -128,7 +128,7 @@ export default function Cursor() {
         </AnimatePresence>
       </motion.div>
       <motion.div
-        className="absolute left-0 top-0 size-1.5 rounded-full bg-bone mix-blend-difference"
+        className="absolute left-0 top-0 size-1.5 rounded-full bg-ink"
         style={{ x, y, translateX: "-50%", translateY: "-50%" }}
         animate={{ opacity: visible && mode !== "view" ? 1 : 0 }}
       />

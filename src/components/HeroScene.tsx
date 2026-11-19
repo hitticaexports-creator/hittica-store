@@ -1,6 +1,7 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
+import { ContactShadows } from "@react-three/drei";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 
@@ -16,9 +17,9 @@ function mulberry32(seed: number) {
   };
 }
 
-const GOLD = new THREE.Color("#C5A059");
+const BRASS = new THREE.Color("#B89352");
 const COGNAC = new THREE.Color("#9A5B25");
-const BONE = new THREE.Color("#F2EFE9");
+const ESPRESSO = new THREE.Color("#4A3322");
 
 const particleVertex = /* glsl */ `
   uniform float uTime;
@@ -40,7 +41,7 @@ const particleVertex = /* glsl */ `
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = aSize * uPixelRatio * (24.0 / -mv.z);
+    gl_PointSize = aSize * uPixelRatio * (20.0 / -mv.z);
 
     float twinkle = 0.55 + 0.45 * sin(uTime * 1.4 + aPhase * 6.2831);
     // Fade near the top/bottom of the column so wrapping is invisible.
@@ -57,8 +58,9 @@ const particleFragment = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - 0.5);
     float core = smoothstep(0.5, 0.0, d);
-    float glow = pow(core, 2.4);
-    gl_FragColor = vec4(vColor, glow * vAlpha * 0.85);
+    float glow = pow(core, 1.6);
+    // Normal blending on a light page: dust motes catching a skylight.
+    gl_FragColor = vec4(vColor, glow * vAlpha * 0.55);
   }
 `;
 
@@ -80,10 +82,10 @@ function Particles({ count }: { count: number }) {
       positions[i * 3 + 2] = (rand() - 0.5) * 8 - 1;
 
       const r = rand();
-      tmp.copy(r < 0.55 ? GOLD : r < 0.9 ? COGNAC : BONE);
+      tmp.copy(r < 0.6 ? BRASS : r < 0.88 ? COGNAC : ESPRESSO);
       colors.set([tmp.r, tmp.g, tmp.b], i * 3);
 
-      sizes[i] = 0.6 + rand() * rand() * 3.2;
+      sizes[i] = 0.5 + rand() * rand() * 2.6;
       phases[i] = rand() * Math.PI * 2;
       speeds[i] = 0.04 + rand() * 0.12;
     }
@@ -119,13 +121,13 @@ function Particles({ count }: { count: number }) {
         fragmentShader={particleFragment}
         transparent
         depthWrite={false}
-        blending={THREE.AdditiveBlending}
+        blending={THREE.NormalBlending}
       />
     </points>
   );
 }
 
-/** A slow-turning burnished "leather" ring — the studio's sculptural centrepiece. */
+/** A slow-turning burnished cognac leather ring — the gallery's sculptural centrepiece. */
 function StudioSculpture() {
   const group = useRef<THREE.Group>(null);
 
@@ -141,26 +143,20 @@ function StudioSculpture() {
       <mesh>
         <torusGeometry args={[2.1, 0.32, 64, 200]} />
         <meshPhysicalMaterial
-          color="#3a2213"
-          roughness={0.55}
-          metalness={0.05}
-          clearcoat={0.35}
-          clearcoatRoughness={0.4}
-          sheen={1}
-          sheenColor="#9A5B25"
-          sheenRoughness={0.5}
+          color="#7a4419"
+          roughness={0.5}
+          metalness={0.02}
+          clearcoat={0.45}
+          clearcoatRoughness={0.35}
+          sheen={0.8}
+          sheenColor="#d9a56b"
+          sheenRoughness={0.45}
         />
       </mesh>
       {/* Thin gold stitch line riding the ring */}
       <mesh>
         <torusGeometry args={[2.1, 0.012, 8, 300]} />
-        <meshStandardMaterial
-          color="#C5A059"
-          emissive="#C5A059"
-          emissiveIntensity={0.35}
-          metalness={0.9}
-          roughness={0.3}
-        />
+        <meshStandardMaterial color="#B89352" metalness={0.85} roughness={0.28} />
       </mesh>
     </group>
   );
@@ -185,20 +181,23 @@ export default function HeroScene({ particleCount = 900 }: { particleCount?: num
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       aria-hidden
     >
-      {/* Dark studio: low ambient, a warm key, a gold rim and a cognac kicker */}
-      <ambientLight intensity={0.08} />
-      <spotLight
-        position={[4, 6, 4]}
-        angle={0.5}
-        penumbra={1}
-        intensity={60}
-        color="#F2EFE9"
-        decay={2}
-      />
-      <pointLight position={[-4, 1, -1]} intensity={18} color="#C5A059" decay={2} />
-      <pointLight position={[3, -3, 1]} intensity={10} color="#9A5B25" decay={2} />
+      {/* Bright architectural gallery: warm alabaster ambience, a soft skylight key,
+          a cool-neutral fill and a brass bounce from the floor */}
+      <ambientLight intensity={0.85} color="#fff8ee" />
+      <hemisphereLight args={["#fffdf8", "#d8cfc2", 0.9]} />
+      <directionalLight position={[-4, 7, 5]} intensity={2.4} color="#fff3e2" />
+      <directionalLight position={[5, 2, 3]} intensity={0.6} color="#f4f1ec" />
+      <pointLight position={[2, -3, 1]} intensity={6} color="#B89352" decay={2} />
 
       <StudioSculpture />
+      <ContactShadows
+        position={[1.6, -2.75, -2.5]}
+        scale={9}
+        blur={2.6}
+        far={4}
+        opacity={0.32}
+        color="#1a1817"
+      />
       <Particles count={particleCount} />
       <CameraRig />
     </Canvas>

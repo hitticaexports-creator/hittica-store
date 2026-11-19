@@ -14,12 +14,12 @@ import { ui } from "@/lib/client/ui";
 import { useWishlist } from "@/lib/client/wishlist";
 
 const iconBtn =
-  "relative grid size-10 place-items-center rounded-full text-bone/80 transition-colors hover:text-gold focus-visible:text-gold";
+  "relative grid size-10 place-items-center rounded-full text-ink/80 transition-colors hover:text-cognac focus-visible:text-cognac";
 
 function Count({ n }: { n: number }) {
   if (!n) return null;
   return (
-    <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 font-display text-[9px] leading-none text-obsidian">
+    <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-cognac px-1 font-display text-[9px] leading-none text-canvas">
       {n > 9 ? "9+" : n}
     </span>
   );
@@ -47,7 +47,9 @@ export default function Header() {
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-500 ${
           scrolled
-            ? "border-b border-bone/10 bg-obsidian/55 backdrop-blur-xl backdrop-saturate-150"
+            ? `border-b border-hairline bg-canvas/70 backdrop-blur-xl backdrop-saturate-150 ${
+                hidden ? "" : "shadow-[0_10px_30px_-24px_rgb(26_24_23/0.35)]"
+              }`
             : "border-b border-transparent bg-transparent"
         }`}
       >
@@ -69,7 +71,7 @@ export default function Header() {
 
           {/* Center: logo */}
           <Link href="/" aria-label="Hittica — home" className="justify-self-center">
-            <span className="font-serif text-3xl font-light italic tracking-tight text-bone md:text-[2.1rem]">
+            <span className="font-serif text-3xl font-light italic tracking-tight text-ink md:text-[2.1rem]">
               Hittica
             </span>
           </Link>
@@ -107,10 +109,10 @@ export default function Header() {
       {/* Mobile menu */}
       <Overlay open={menuOpen} onClose={() => setMenuOpen(false)} label="Menu" variant="full">
         <div className="flex min-h-full flex-col px-6 pb-10 pt-24">
-          <p className="font-display text-[10px] uppercase tracking-[0.4em] text-gold">The collection</p>
+          <p className="font-display text-[10px] uppercase tracking-[0.4em] text-cognac">The collection</p>
           <ul className="mt-6 space-y-1">
             <li>
-              <Link href="/shop" onClick={() => setMenuOpen(false)} className="block py-1.5 font-serif text-5xl italic text-bone">
+              <Link href="/shop" onClick={() => setMenuOpen(false)} className="block py-1.5 font-serif text-5xl italic text-ink">
                 Shop all
               </Link>
             </li>
@@ -124,14 +126,14 @@ export default function Header() {
                 <Link
                   href={`/shop/${c.slug}`}
                   onClick={() => setMenuOpen(false)}
-                  className="block py-1.5 font-serif text-5xl text-bone/80 transition-colors hover:text-gold"
+                  className="block py-1.5 font-serif text-5xl text-ink/80 transition-colors hover:text-cognac"
                 >
                   {c.long}
                 </Link>
               </motion.li>
             ))}
           </ul>
-          <div className="mt-auto flex gap-6 pt-12 font-display text-[10px] uppercase tracking-[0.3em] text-bone/60">
+          <div className="mt-auto flex gap-6 pt-12 font-display text-[10px] uppercase tracking-[0.3em] text-taupe">
             <Link href="/account" onClick={() => setMenuOpen(false)}>Account</Link>
             <Link href="/account/wishlist" onClick={() => setMenuOpen(false)}>Wishlist ({wishCount})</Link>
           </div>
@@ -154,13 +156,13 @@ function CategoryLinks({ pathname }: { pathname: string }) {
           <li key={c.key}>
             <Link
               href={`/shop/${c.slug}`}
-              className={`group relative font-display text-[10px] uppercase tracking-[0.3em] transition-colors hover:text-bone ${
-                active ? "text-bone" : "text-bone/60"
+              className={`group relative font-display text-[10px] uppercase tracking-[0.3em] transition-colors hover:text-ink ${
+                active ? "text-ink" : "text-taupe"
               }`}
             >
               {c.label}
               <span
-                className={`absolute -bottom-1.5 left-0 h-px w-full origin-left bg-gold transition-transform duration-500 ${
+                className={`absolute -bottom-1.5 left-0 h-px w-full origin-left bg-brass transition-transform duration-500 ${
                   active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
                 }`}
               />
@@ -220,7 +222,7 @@ function AccountMenu() {
         aria-label="Account menu"
         className={iconBtn}
       >
-        <span className="grid size-7 place-items-center rounded-full border border-gold/60 font-serif text-sm italic text-gold">
+        <span className="grid size-7 place-items-center rounded-full border border-cognac/60 font-serif text-sm italic text-cognac">
           {(user.name ?? user.email ?? "H").charAt(0).toUpperCase()}
         </span>
       </button>
@@ -229,11 +231,11 @@ function AccountMenu() {
           role="menu"
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          className="absolute right-0 top-12 w-60 border border-bone/10 bg-obsidian/95 p-2 backdrop-blur-xl"
+          className="absolute right-0 top-12 w-60 border border-hairline bg-cream p-2 shadow-studio"
         >
-          <div className="border-b border-bone/10 px-3 pb-3 pt-2">
+          <div className="border-b border-hairline px-3 pb-3 pt-2">
             <p className="font-serif text-lg leading-tight">{user.name ?? "Welcome"}</p>
-            <p className="truncate text-[11px] text-bone/45">{user.email}</p>
+            <p className="truncate text-[11px] text-taupe">{user.email}</p>
           </div>
           <ul className="py-1">
             {links.map((l) => (
@@ -242,7 +244,7 @@ function AccountMenu() {
                   role="menuitem"
                   href={l.href}
                   onClick={() => setOpen(false)}
-                  className="block px-3 py-2 text-sm text-bone/75 transition-colors hover:bg-bone/5 hover:text-gold"
+                  className="block px-3 py-2 text-sm text-ink/80 transition-colors hover:bg-stone/70 hover:text-cognac"
                 >
                   {l.label}
                 </Link>
@@ -250,7 +252,7 @@ function AccountMenu() {
             ))}
             {user.role === "ADMIN" && (
               <li>
-                <Link role="menuitem" href="/admin" onClick={() => setOpen(false)} className="block px-3 py-2 text-sm text-gold hover:bg-bone/5">
+                <Link role="menuitem" href="/admin" onClick={() => setOpen(false)} className="block px-3 py-2 text-sm text-cognac hover:bg-stone/70">
                   Admin console
                 </Link>
               </li>
@@ -260,7 +262,7 @@ function AccountMenu() {
             role="menuitem"
             type="button"
             onClick={() => signOut({ callbackUrl: "/" })}
-            className="w-full border-t border-bone/10 px-3 py-2.5 text-left font-display text-[10px] uppercase tracking-[0.3em] text-bone/50 hover:text-gold"
+            className="w-full border-t border-hairline px-3 py-2.5 text-left font-display text-[10px] uppercase tracking-[0.3em] text-taupe hover:text-cognac"
           >
             Sign out
           </button>
@@ -277,7 +279,7 @@ function CurrencySwitcher() {
       type="button"
       disabled
       title="More currencies coming soon"
-      className="mr-1 hidden items-center gap-1 font-display text-[10px] uppercase tracking-[0.25em] text-bone/60 md:inline-flex"
+      className="mr-1 hidden items-center gap-1 font-display text-[10px] uppercase tracking-[0.25em] text-taupe md:inline-flex"
     >
       USD <ChevronDown className="size-3" strokeWidth={1.25} />
     </button>

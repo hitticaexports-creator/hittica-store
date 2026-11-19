@@ -16,7 +16,7 @@ export default function AddressesPage() {
       <h1 className="font-serif text-[clamp(2.75rem,6vw,5rem)] font-light leading-none">
         Saved <em className="text-cognac">addresses</em>
       </h1>
-      <Suspense fallback={<div className="mt-10 h-64 animate-pulse bg-bone/[0.02]" />}>
+      <Suspense fallback={<div className="mt-10 h-64 animate-pulse bg-stone/50" />}>
         <Addresses />
       </Suspense>
     </>

@@ -72,15 +72,15 @@ export default function AddressBook({ addresses }: { addresses: AddressRow[] }) 
       {addresses.length > 0 && (
         <ul className="grid gap-5 md:grid-cols-2">
           {addresses.map((a) => (
-            <li key={a.id} className={`flex flex-col border p-6 ${a.isDefault ? "border-gold/40" : "border-bone/10"}`}>
+            <li key={a.id} className={`flex flex-col border p-6 ${a.isDefault ? "border-cognac/40" : "border-hairline"}`}>
               <div className="flex items-center justify-between gap-4">
-                <p className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">{a.label ?? "Address"}</p>
+                <p className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">{a.label ?? "Address"}</p>
                 {a.isDefault && (
-                  <span className="font-display text-[9px] uppercase tracking-[0.3em] text-gold">Default</span>
+                  <span className="font-display text-[9px] uppercase tracking-[0.3em] text-cognac">Default</span>
                 )}
               </div>
-              <address className="mt-4 flex-1 text-sm not-italic leading-relaxed text-bone/75">
-                <span className="font-serif text-xl text-bone">{a.name}</span>
+              <address className="mt-4 flex-1 text-sm not-italic leading-relaxed text-ink/80">
+                <span className="font-serif text-xl text-ink">{a.name}</span>
                 <br />
                 {a.line1}
                 {a.line2 ? `, ${a.line2}` : ""}
@@ -102,7 +102,7 @@ export default function AddressBook({ addresses }: { addresses: AddressRow[] }) 
                     type="button"
                     disabled={!!busy}
                     onClick={() => call(`/api/account/addresses/${a.id}`, { method: "PATCH" }, a.id)}
-                    className="text-bone/60 hover:text-gold"
+                    className="text-taupe hover:text-cognac"
                   >
                     Make default
                   </button>
@@ -115,7 +115,7 @@ export default function AddressBook({ addresses }: { addresses: AddressRow[] }) 
                       call(`/api/account/addresses/${a.id}`, { method: "DELETE" }, a.id);
                     }
                   }}
-                  className="text-bone/40 hover:text-cognac"
+                  className="text-taupe hover:text-cognac"
                 >
                   Remove
                 </button>
@@ -126,7 +126,7 @@ export default function AddressBook({ addresses }: { addresses: AddressRow[] }) 
       )}
 
       {adding ? (
-        <form onSubmit={submit} className="mt-10 border border-bone/10 p-6 sm:p-8">
+        <form onSubmit={submit} className="mt-10 border border-hairline p-6 sm:p-8">
           <p className="font-serif text-2xl italic">New address</p>
           <div className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2">
             <Field label="Label (e.g. Home)" value={form.label} onChange={set("label")} />
@@ -138,8 +138,8 @@ export default function AddressBook({ addresses }: { addresses: AddressRow[] }) 
             <Field label="Postal code" value={form.postalCode} onChange={set("postalCode")} required autoComplete="postal-code" />
             <Field label="Country (2-letter)" value={form.country} onChange={set("country")} required maxLength={2} autoComplete="country" />
             <Field label="Phone" value={form.phone} onChange={set("phone")} type="tel" autoComplete="tel" />
-            <label className="flex items-center gap-3 self-end pb-3 text-sm text-bone/70">
-              <input type="checkbox" checked={form.isDefault} onChange={set("isDefault")} className="accent-[#C5A059]" />
+            <label className="flex items-center gap-3 self-end pb-3 text-sm text-ink/70">
+              <input type="checkbox" checked={form.isDefault} onChange={set("isDefault")} className="accent-[#1A1817]" />
               Set as default
             </label>
           </div>
@@ -170,7 +170,7 @@ function Field({
 }: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label className={`block ${className}`}>
-      <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">{label}</span>
+      <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">{label}</span>
       <input {...props} className={inputBase} />
     </label>
   );

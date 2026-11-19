@@ -46,18 +46,18 @@ export default function SupportForm({ orders }: { orders: { id: string; orderNum
     }
   }
 
-  const select = `${inputBase} cursor-pointer [&>option]:bg-obsidian`;
+  const select = `${inputBase} cursor-pointer [&>option]:bg-canvas`;
 
   return (
-    <form onSubmit={submit} className="border border-bone/10 p-6 sm:p-8">
+    <form onSubmit={submit} className="border border-hairline p-6 sm:p-8">
       <p className="font-serif text-2xl italic">Raise a support ticket</p>
       <div className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2">
         <label className="block sm:col-span-2">
-          <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">Subject</span>
+          <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Subject</span>
           <input required maxLength={140} value={form.subject} onChange={set("subject")} className={inputBase} />
         </label>
         <label className="block">
-          <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">Related order</span>
+          <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Related order</span>
           <select value={form.orderId} onChange={set("orderId")} className={select}>
             <option value="">None</option>
             {orders.map((o) => (
@@ -68,7 +68,7 @@ export default function SupportForm({ orders }: { orders: { id: string; orderNum
           </select>
         </label>
         <label className="block">
-          <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">Priority</span>
+          <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Priority</span>
           <select value={form.priority} onChange={set("priority")} className={select}>
             {PRIORITIES.map((p) => (
               <option key={p.v} value={p.v}>
@@ -78,7 +78,7 @@ export default function SupportForm({ orders }: { orders: { id: string; orderNum
           </select>
         </label>
         <label className="block sm:col-span-2">
-          <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">How can we help?</span>
+          <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">How can we help?</span>
           <textarea
             required
             minLength={10}
@@ -91,7 +91,7 @@ export default function SupportForm({ orders }: { orders: { id: string; orderNum
         </label>
       </div>
       {msg && (
-        <p role={msg.ok ? "status" : "alert"} className={`mt-6 text-sm ${msg.ok ? "text-gold" : "text-cognac"}`}>
+        <p role={msg.ok ? "status" : "alert"} className={`mt-6 text-sm ${msg.ok ? "text-ink" : "text-cognac"}`}>
           {msg.text}
         </p>
       )}

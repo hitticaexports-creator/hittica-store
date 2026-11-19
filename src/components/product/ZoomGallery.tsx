@@ -36,7 +36,7 @@ export default function ZoomGallery({ images, name }: { images: string[]; name: 
                 aria-label={`Show image ${i + 1}`}
                 aria-current={i === active}
                 className={`relative block aspect-[4/5] w-16 overflow-hidden border transition-colors md:w-20 ${
-                  i === active ? "border-gold" : "border-bone/10 opacity-60 hover:opacity-100"
+                  i === active ? "border-cognac" : "border-hairline opacity-60 hover:opacity-100"
                 }`}
               >
                 <ProductImage src={src} alt="" fill sizes="80px" className="object-cover" />
@@ -56,7 +56,7 @@ export default function ZoomGallery({ images, name }: { images: string[]; name: 
           onPointerEnter={(e) => e.pointerType === "mouse" && setZoomed(true)}
           onPointerLeave={() => setZoomed(false)}
           onPointerMove={track}
-          className="relative block aspect-[4/5] w-full overflow-hidden bg-espresso/30"
+          className="relative block aspect-[4/5] w-full overflow-hidden bg-stone"
         >
           <AnimatePresence mode="wait">
             <motion.div
@@ -81,7 +81,7 @@ export default function ZoomGallery({ images, name }: { images: string[]; name: 
               />
             </motion.div>
           </AnimatePresence>
-          <span className="pointer-events-none absolute bottom-4 right-4 grid size-10 place-items-center rounded-full bg-obsidian/60 text-bone/80 backdrop-blur">
+          <span className="pointer-events-none absolute bottom-4 right-4 grid size-10 place-items-center rounded-full bg-cream/85 text-ink/80 backdrop-blur">
             <Maximize2 className="size-4" strokeWidth={1.25} />
           </span>
         </button>
@@ -136,14 +136,14 @@ function Lightbox({ images, start, name }: { images: string[]; start: number; na
                 setZoom(false);
               }}
               aria-label={`Image ${n + 1}`}
-              className={`relative aspect-[4/5] w-14 overflow-hidden border ${n === i ? "border-gold" : "border-bone/10"}`}
+              className={`relative aspect-[4/5] w-14 overflow-hidden border ${n === i ? "border-cognac" : "border-hairline"}`}
             >
               <ProductImage src={src} alt="" fill sizes="56px" className="object-cover" />
             </button>
           ))}
         </div>
       )}
-      <p className="pb-4 text-center font-display text-[10px] uppercase tracking-[0.3em] text-bone/40">
+      <p className="pb-4 text-center font-display text-[10px] uppercase tracking-[0.3em] text-taupe">
         Click to {zoom ? "zoom out" : "zoom in"} · Esc to close
       </p>
     </div>

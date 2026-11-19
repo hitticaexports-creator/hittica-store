@@ -17,14 +17,19 @@ Categories: **Belts, Wallets, Bags, Jackets, Shoes, Sandals**.
 - **Payments:** Stripe & PayPal (test mode during development)
 
 ## Design
-- **Dark Quiet Luxury + Gen-Z editorial** — Bottega Veneta / Rimowa / Awwwards SOTD vibe.
+- **Warm Quiet Luxury — light theme** (Hermès / Parisian atelier) + Gen-Z editorial layout. Dark leather (black, espresso, cognac) must pop with high contrast against warm, bright surfaces.
 - **NO generic Tailwind/SaaS templates.** No stock card grids, gradient blobs, or default shadcn look.
-- **Palette**
-  - Deep Obsidian `#0A0A0A` (base background)
-  - Warm Bone `#F2EFE9` (primary text / light surfaces)
-  - Burnished Cognac `#9A5B25` (leather accent)
-  - Muted Gold `#C5A059` (highlights, hairlines, hover)
-- **Fonts:** `Cormorant Garamond` (headings) + `Syne` / `Inter` (UI)
+- **NO dark-mode surfaces.** Never stark `#FFFFFF`; never light text on light surfaces.
+- **Palette** (Tailwind token in brackets — always use the token, never raw hex in components)
+  - Page background — Warm Alabaster / Ivory `#F7F5F0` [`canvas`]
+  - Product card / studio backdrop — Soft Warm Stone `#EAE6DF` [`stone`], with a soft studio shadow
+  - Secondary surface (drawers, modals, inputs) — Soft Cream `#FAF9F6` [`cream`] + 1px hairline `#DFDAD2` [`hairline`]
+  - Primary text & buttons — Deep Espresso / Obsidian `#1A1817` [`ink`]; primary buttons use ink fill with ivory (`canvas`) text
+  - Secondary / muted text — Warm Taupe `#6B655E` [`taupe`]
+  - Luxury accents — Burnished Cognac `#9A5B25` [`cognac`] (accent **text**, links, active states) and Muted Brass `#B89352` [`brass`] (decorative only: hairline rules, stars, progress fills, glints — too low-contrast for small text)
+- **Shadows:** soft, warm, realistic — e.g. `shadow-studio` (`0 30px 60px -28px rgb(26 24 23 / .35)`); no hard black drop shadows.
+- **Fonts:** `Cormorant Garamond` (headings) + `Syne` / `Inter` (UI) — unchanged.
+- **Motion:** Framer Motion, Lenis, GSAP — unchanged.
 
 ## Assets
 - **100% free only.** Images via Unsplash MCP, downloaded locally into `public/`.
@@ -50,7 +55,7 @@ Categories: **Belts, Wallets, Bags, Jackets, Shoes, Sandals**.
   - **Auth:** NextAuth v4 Credentials + JWT sessions carrying `id` + `role` (`src/lib/auth.ts`, route `src/app/api/auth/[...nextauth]/route.ts`, types `src/types/next-auth.d.ts`). Helpers: `getSession`, `getCurrentUser`, `requireUser`, `requireAdmin`, `isAdmin`; bcrypt (12 rounds) in `src/lib/password.ts`; `SessionProvider` now lives in `src/components/shell/Providers.tsx`. Verified: wrong password rejected; admin login → session with `role: ADMIN`.
   - **Seed:** catalog in `prisma/catalog.ts` (18 products, 3/category, $85–$650 in cents, colors Cognac/Obsidian Black/Espresso/Tan, sizes, stock, SKUs `HT-<CAT>-00n`, each with a `photoQuery`). `prisma/seed.ts` (idempotent upserts) also seeds coupons `HITTICA10` (10%) and `WELCOME20` ($20 / 2000 cents) and admin `admin@hittica.com` (password from `SEED_ADMIN_PASSWORD`, default `Admin@123`). Run with `npm run db:seed`.
   - **Images — PENDING:** Unsplash connector refused all searches ("email address has not been confirmed"). Products currently use generated on-brand SVG placeholders (`npm run images:placeholders` → `public/images/products/<slug>.svg`). Once Unsplash works: download photos as `public/images/products/<slug>.jpg` (use each product's `photoQuery`), then `npm run db:seed` — the seed prefers `.jpg` over `.svg` automatically.
-  - **Design system:** palette tokens + fonts (Cormorant Garamond / Syne / Inter via `next/font`) in `globals.css` / `layout.tsx` → Tailwind classes `bg-obsidian text-bone text-cognac text-gold font-serif font-display font-sans`.
+  - **Design system:** palette tokens + fonts (Cormorant Garamond / Syne / Inter via `next/font`) in `globals.css` / `layout.tsx` → Tailwind classes (superseded by the light-theme tokens below) + `font-serif font-display font-sans`.
   - **Hero:** `src/components/Hero3DShowcase.tsx` (Framer Motion spring tilt cards with pointer-tracked specular sheen + gold band, editorial copy, reduced-motion aware) + `src/components/HeroScene.tsx` (R3F: dark studio lights, burnished leather ring with gold stitch, shader gold/cognac drifting particles, pointer parallax). Data now comes from `getAllProducts()` in `src/lib/catalog.ts` (Step 3).
   - `npm run build`, `tsc --noEmit`, `npm run lint` pass with zero errors; checked in browser at 1024px and 375px.
 - [x] **Step 3 — Customer storefront** (2026-11-19)
@@ -66,4 +71,11 @@ Categories: **Belts, Wallets, Bags, Jackets, Shoes, Sandals**.
   - **APIs:** `POST /api/coupons/validate` (`src/lib/coupons.ts`), `POST /api/reviews` (auth, one per user/product, verified-buyer flag, auto-approved for now, revalidates tags), `POST /api/support`, `POST /api/register`, `POST /api/newsletter`, `POST /api/account/addresses`, `PATCH|DELETE /api/account/addresses/[id]`.
   - **Next 16 gotchas learned:** `usePathname`/`useSearchParams` must sit under `<Suspense>` (we render a pathname-less fallback); await `params` inside a Suspense'd child; `dynamicParams` is unavailable with Cache Components, so unknown slugs render the not-found UI with status 200 + `noindex`; run `npx next typegen` after adding routes before `tsc`.
   - Verified: build/tsc/lint zero errors; all routes + APIs exercised (coupons valid/invalid, register, login redirect, review + duplicate guard, ticket, address CRUD); visual checks at 1440px and 390px (no horizontal page scroll).
+- [x] **Design pivot — Warm Quiet Luxury light theme** (2026-11-19)
+  - Design rules above rewritten; tokens in `src/app/globals.css`: `canvas` #F7F5F0, `stone` #EAE6DF, `cream` #FAF9F6, `hairline` #DFDAD2, `ink` #1A1817, `taupe` #6B655E, `cognac` #9A5B25, `brass` #B89352; shadows `shadow-studio`, `shadow-float`. Old tokens (`obsidian`, `bone`, `gold`, `espresso`) are removed — don't reintroduce them.
+  - ~500 classes remapped across all storefront files; hand-tuned: primary buttons ink→cognac hover with ivory text, success text = ink vs error = cognac, overlays = cream panels on `bg-ink/25` scrim, glass header `bg-canvas/70`, cursor = cognac ring + ink "View" disc, product cards on stone with radial floor shadow, hover leather grain = multiply 12%.
+  - Hero: bright gallery R3F stage (warm ambient + hemisphere + skylight key, cognac leather ring with brass stitch and drei `ContactShadows`, normal-blended brass/cognac/espresso motes); tilt cards = stone backdrop + cream caption strip + ground shadow that drifts against the tilt.
+  - Placeholders regenerated: leather-toned monogram on stone with floor shadow (dark pieces pop).
+  - Verified: build/tsc/lint zero errors; screenshots of home (hero, categories, best sellers hover, craft, footer), shop, PDP + cart drawer, account, login at 1440px and 390px (no horizontal scroll). Fixed while verifying: hero names truncating, washed-out category imagery, header shadow while hidden, "1 pieces", hero rail label collision on mobile.
+  - Unsplash photos still blocked ("email not confirmed").
 - [ ] Step 4 — Checkout (Stripe & PayPal test mode), currency switcher, order creation + stock decrement, coupon `usedCount`

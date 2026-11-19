@@ -45,12 +45,12 @@ export default function VariantPicker({
 
   const stock = variant?.stock ?? 0;
   const status = !size
-    ? { tone: "text-bone/50", text: "Select a size to see availability" }
+    ? { tone: "text-taupe", text: "Select a size to see availability" }
     : stock <= 0
-      ? { tone: "text-bone/50", text: `Sold out in ${color} / ${size}` }
+      ? { tone: "text-taupe", text: `Sold out in ${color} / ${size}` }
       : stock <= 3
         ? { tone: "text-cognac", text: `Only ${stock} left — made in small runs` }
-        : { tone: "text-gold", text: "In stock · Ships in 1–2 business days" };
+        : { tone: "text-cognac", text: "In stock · Ships in 1–2 business days" };
 
   function add() {
     if (!size) {
@@ -81,8 +81,8 @@ export default function VariantPicker({
     <div className="flex flex-col gap-8">
       {/* Color */}
       <fieldset>
-        <legend className="flex w-full items-center justify-between font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">
-          Color <span className="normal-case tracking-normal text-bone">{color}</span>
+        <legend className="flex w-full items-center justify-between font-display text-[10px] uppercase tracking-[0.3em] text-taupe">
+          Color <span className="normal-case tracking-normal text-ink">{color}</span>
         </legend>
         <div className="mt-4 flex flex-wrap gap-3">
           {product.colors.map((c) => {
@@ -98,7 +98,7 @@ export default function VariantPicker({
                 }}
                 aria-pressed={c === color}
                 className={`flex items-center gap-2.5 border px-3.5 py-2.5 text-xs transition-colors ${
-                  c === color ? "border-gold text-bone" : "border-bone/15 text-bone/60 hover:border-bone/40"
+                  c === color ? "border-cognac text-ink" : "border-ink/20 text-taupe hover:border-ink/50"
                 } ${out ? "opacity-40" : ""}`}
               >
                 <Swatch color={c} size={14} selected={c === color} />
@@ -112,13 +112,13 @@ export default function VariantPicker({
       {/* Size */}
       {!oneSize && (
         <fieldset>
-          <legend className="flex w-full items-center justify-between font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">
+          <legend className="flex w-full items-center justify-between font-display text-[10px] uppercase tracking-[0.3em] text-taupe">
             Size
             {hasSizeGuide(product.category) && (
               <button
                 type="button"
                 onClick={() => setGuideOpen(true)}
-                className="inline-flex items-center gap-1.5 normal-case tracking-normal text-bone/70 underline decoration-gold/50 underline-offset-4 hover:text-gold"
+                className="inline-flex items-center gap-1.5 normal-case tracking-normal text-ink/70 underline decoration-cognac/50 underline-offset-4 hover:text-cognac"
               >
                 <Ruler className="size-3.5" strokeWidth={1.25} /> Size guide
               </button>
@@ -142,9 +142,9 @@ export default function VariantPicker({
                   aria-label={n <= 0 ? `${s}, sold out` : s}
                   className={`relative py-3 font-display text-xs transition-colors ${
                     active
-                      ? "bg-bone text-obsidian"
-                      : "border border-bone/15 text-bone hover:border-gold"
-                  } disabled:border-bone/[0.06] disabled:text-bone/25 disabled:line-through`}
+                      ? "bg-ink text-canvas"
+                      : "border border-ink/20 text-ink hover:border-cognac"
+                  } disabled:border-hairline disabled:text-taupe/70 disabled:line-through`}
                 >
                   {s}
                   {n > 0 && n <= 3 && !active && (
@@ -164,12 +164,12 @@ export default function VariantPicker({
 
       {/* Quantity + actions */}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="flex items-center justify-between border border-bone/15 sm:w-36">
+        <div className="flex items-center justify-between border border-ink/20 sm:w-36">
           <button
             type="button"
             onClick={() => setQty((q) => Math.max(1, q - 1))}
             aria-label="Decrease quantity"
-            className="grid size-12 place-items-center text-bone/70 hover:text-gold"
+            className="grid size-12 place-items-center text-ink/70 hover:text-cognac"
           >
             <Minus className="size-3.5" />
           </button>
@@ -180,7 +180,7 @@ export default function VariantPicker({
             type="button"
             onClick={() => setQty((q) => Math.min(Math.max(stock, 1), q + 1))}
             aria-label="Increase quantity"
-            className="grid size-12 place-items-center text-bone/70 hover:text-gold"
+            className="grid size-12 place-items-center text-ink/70 hover:text-cognac"
           >
             <Plus className="size-3.5" />
           </button>
@@ -200,7 +200,7 @@ export default function VariantPicker({
           aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
           className={`${btnGhost} px-5`}
         >
-          <Heart className={`size-4 ${saved ? "fill-gold text-gold" : ""}`} strokeWidth={1.25} />
+          <Heart className={`size-4 ${saved ? "fill-brass text-cognac" : ""}`} strokeWidth={1.25} />
           <span className="sm:sr-only">{saved ? "Saved" : "Wishlist"}</span>
         </button>
       </div>

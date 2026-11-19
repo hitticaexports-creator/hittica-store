@@ -11,7 +11,7 @@ export default function Template({ children }: { children: ReactNode }) {
     <>
       <motion.div
         aria-hidden
-        className="pointer-events-none fixed inset-0 z-[70] origin-top bg-espresso"
+        className="pointer-events-none fixed inset-0 z-[70] origin-top bg-stone"
         initial={{ scaleY: 1 }}
         animate={{ scaleY: 0 }}
         transition={{ duration: 0.75, ease: [0.76, 0, 0.24, 1] }}

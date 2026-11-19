@@ -42,23 +42,23 @@ export default function OrderTimeline({
             {i < STEPS.length - 1 && (
               <span
                 aria-hidden
-                className={`absolute left-[11px] top-7 h-[calc(100%-1.75rem)] w-px ${i < current ? "bg-gold" : "bg-bone/15"}`}
+                className={`absolute left-[11px] top-7 h-[calc(100%-1.75rem)] w-px ${i < current ? "bg-brass" : "bg-ink/10"}`}
               />
             )}
             <span
               className={`relative grid size-6 place-items-center rounded-full border ${
-                done ? "border-gold bg-gold text-obsidian" : "border-bone/20 text-transparent"
-              } ${isCurrent ? "ring-4 ring-gold/20" : ""}`}
+                done ? "border-ink bg-ink text-canvas" : "border-ink/20 text-transparent"
+              } ${isCurrent ? "ring-4 ring-brass/30" : ""}`}
             >
               <Check className="size-3" strokeWidth={2} />
             </span>
             <div>
-              <p className={`font-serif text-xl leading-6 ${done ? "text-bone" : "text-bone/35"}`}>{s.label}</p>
-              <p className="mt-1 text-xs text-bone/45">
+              <p className={`font-serif text-xl leading-6 ${done ? "text-ink" : "text-taupe/70"}`}>{s.label}</p>
+              <p className="mt-1 text-xs text-taupe">
                 {i === 0 && fmt.format(createdAt)}
                 {isCurrent && i > 0 && `Updated ${fmt.format(updatedAt)}`}
                 {s.key === "SHIPPED" && done && trackingNumber && (
-                  <span className="block font-display tracking-[0.15em] text-gold">Tracking · {trackingNumber}</span>
+                  <span className="block font-display tracking-[0.15em] text-cognac">Tracking · {trackingNumber}</span>
                 )}
               </p>
             </div>
@@ -72,10 +72,10 @@ export default function OrderTimeline({
 export function StatusPill({ status }: { status: string }) {
   const tone =
     status === "DELIVERED"
-      ? "border-gold/40 text-gold"
+      ? "border-cognac/40 text-cognac"
       : status === "CANCELLED" || status === "REFUNDED"
         ? "border-cognac/50 text-cognac"
-        : "border-bone/20 text-bone/70";
+        : "border-ink/20 text-ink/70";
   return (
     <span className={`inline-block border px-2.5 py-1 font-display text-[9px] uppercase tracking-[0.25em] ${tone}`}>
       {status.replace("_", " ").toLowerCase()}

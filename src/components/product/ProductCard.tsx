@@ -65,7 +65,7 @@ export default function ProductCard({
       transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: (index % 4) * 0.08 }}
       className="group relative"
     >
-      <div className="relative aspect-[4/5] overflow-hidden bg-espresso/30">
+      <div className="relative aspect-[4/5] overflow-hidden bg-stone shadow-[0_24px_48px_-36px_rgb(26_24_23/0.5)]">
         <Link
           href={href}
           data-cursor="view"
@@ -84,20 +84,21 @@ export default function ProductCard({
           <LeatherGrain
             id={`grain-${product.slug}`}
             tone={COLOR_SWATCH[color] ?? "#9A5B25"}
-            className="pointer-events-none absolute inset-0 opacity-0 mix-blend-overlay transition-opacity duration-700 group-hover:opacity-60"
+            className="pointer-events-none absolute inset-0 opacity-0 mix-blend-multiply transition-opacity duration-700 group-hover:opacity-[0.12]"
           />
-          <span className="absolute inset-0 bg-gradient-to-t from-obsidian/70 via-transparent to-transparent opacity-60" />
+          {/* Studio floor shadow */}
+          <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_14%_at_50%_94%,rgb(26_24_23/0.16),transparent)]" />
         </Link>
 
         {/* Badges */}
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
           {product.compareAt && product.compareAt > product.price && (
-            <span className="bg-cognac px-2 py-1 font-display text-[9px] uppercase tracking-[0.25em] text-bone">
+            <span className="bg-cognac px-2 py-1 font-display text-[9px] uppercase tracking-[0.25em] text-canvas">
               Atelier price
             </span>
           )}
           {soldOut && (
-            <span className="bg-obsidian/80 px-2 py-1 font-display text-[9px] uppercase tracking-[0.25em] text-bone/70">
+            <span className="bg-cream/90 px-2 py-1 font-display text-[9px] uppercase tracking-[0.25em] text-taupe">
               Sold out
             </span>
           )}
@@ -110,15 +111,15 @@ export default function ProductCard({
             onClick={() => wishlist.toggle(product.slug)}
             aria-pressed={saved}
             aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
-            className="grid size-9 place-items-center rounded-full bg-obsidian/50 text-bone backdrop-blur transition-colors hover:text-gold"
+            className="grid size-9 place-items-center rounded-full bg-cream/85 text-ink backdrop-blur transition-colors hover:text-cognac"
           >
-            <Heart className={`size-4 ${saved ? "fill-gold text-gold" : ""}`} strokeWidth={1.25} />
+            <Heart className={`size-4 ${saved ? "fill-brass text-cognac" : ""}`} strokeWidth={1.25} />
           </button>
           <button
             type="button"
             onClick={() => ui.openQuickView(product.slug)}
             aria-label={`Quick view ${product.name}`}
-            className="grid size-9 place-items-center rounded-full bg-obsidian/50 text-bone opacity-100 backdrop-blur transition-all hover:text-gold md:translate-x-2 md:opacity-0 md:group-hover:translate-x-0 md:group-hover:opacity-100 md:focus-visible:translate-x-0 md:focus-visible:opacity-100"
+            className="grid size-9 place-items-center rounded-full bg-cream/85 text-ink opacity-100 backdrop-blur transition-all hover:text-cognac md:translate-x-2 md:opacity-0 md:group-hover:translate-x-0 md:group-hover:opacity-100 md:focus-visible:translate-x-0 md:focus-visible:opacity-100"
           >
             <Eye className="size-4" strokeWidth={1.25} />
           </button>
@@ -126,7 +127,7 @@ export default function ProductCard({
 
         {/* Slide-up Quick Add */}
         {!soldOut && (
-          <div className="absolute inset-x-0 bottom-0 translate-y-full bg-obsidian/85 p-3 backdrop-blur-md transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-within:translate-y-0 group-hover:translate-y-0">
+          <div className="absolute inset-x-0 bottom-0 translate-y-full border-t border-hairline bg-cream/95 p-3 backdrop-blur-md transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-within:translate-y-0 group-hover:translate-y-0">
             <AnimatePresence mode="wait">
               {added ? (
                 <motion.p
@@ -134,7 +135,7 @@ export default function ProductCard({
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="py-2 text-center font-display text-[10px] uppercase tracking-[0.3em] text-gold"
+                  className="py-2 text-center font-display text-[10px] uppercase tracking-[0.3em] text-cognac"
                 >
                   Added · {added}
                 </motion.p>
@@ -144,14 +145,14 @@ export default function ProductCard({
                   type="button"
                   onClick={() => quickAdd(forColor[0].id)}
                   disabled={forColor[0].stock <= 0}
-                  className="flex w-full items-center justify-center gap-2 py-2 font-display text-[10px] uppercase tracking-[0.3em] text-bone transition-colors hover:text-gold disabled:text-bone/30"
+                  className="flex w-full items-center justify-center gap-2 py-2 font-display text-[10px] uppercase tracking-[0.3em] text-ink transition-colors hover:text-cognac disabled:text-taupe/70"
                 >
                   <Plus className="size-3.5" strokeWidth={1.5} />
                   {forColor[0].stock > 0 ? "Quick add" : "Sold out in " + color}
                 </motion.button>
               ) : (
                 <motion.div key="sizes" className="flex flex-col gap-2">
-                  <p className="text-center font-display text-[9px] uppercase tracking-[0.3em] text-bone/50">
+                  <p className="text-center font-display text-[9px] uppercase tracking-[0.3em] text-taupe">
                     Quick add · {color}
                   </p>
                   <div className="flex flex-wrap justify-center gap-1">
@@ -162,7 +163,7 @@ export default function ProductCard({
                         disabled={v.stock <= 0}
                         onClick={() => quickAdd(v.id)}
                         aria-label={`Add size ${v.size} to cart`}
-                        className="min-w-9 border border-bone/15 px-2 py-1.5 font-display text-[10px] text-bone transition-colors hover:border-gold hover:text-gold disabled:border-transparent disabled:text-bone/25 disabled:line-through"
+                        className="min-w-9 border border-ink/20 px-2 py-1.5 font-display text-[10px] text-ink transition-colors hover:border-cognac hover:text-cognac disabled:border-transparent disabled:text-taupe/70 disabled:line-through"
                       >
                         {v.size}
                       </button>
@@ -178,25 +179,25 @@ export default function ProductCard({
       {/* Meta */}
       <div className="mt-4 flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/45">
+          <p className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">
             {categoryLabel(product.category)}
           </p>
-          <h3 className="mt-1.5 font-serif text-xl leading-tight text-bone">
-            <Link href={href} className="transition-colors hover:text-gold">
+          <h3 className="mt-1.5 font-serif text-xl leading-tight text-ink">
+            <Link href={href} className="transition-colors hover:text-cognac">
               {product.name}
             </Link>
           </h3>
           {product.rating !== null && (
             <div className="mt-1.5 flex items-center gap-2">
               <Stars rating={product.rating} size={10} />
-              <span className="text-[11px] text-bone/40">({product.reviewCount})</span>
+              <span className="text-[11px] text-taupe">({product.reviewCount})</span>
             </div>
           )}
         </div>
         <Price
           price={product.price}
           compareAt={product.compareAt}
-          className="shrink-0 font-display text-xs tracking-[0.1em] text-bone/80"
+          className="shrink-0 font-display text-xs tracking-[0.1em] text-ink/80"
         />
       </div>
       {product.colors.length > 1 && (
@@ -213,7 +214,7 @@ export default function ProductCard({
               <Swatch color={c} selected={c === color} />
             </button>
           ))}
-          <span className="ml-1 text-[11px] text-bone/40">{color}</span>
+          <span className="ml-1 text-[11px] text-taupe">{color}</span>
         </div>
       )}
     </motion.article>

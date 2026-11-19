@@ -171,36 +171,36 @@ export default function ShopView({
   return (
     <div className="mx-auto w-full max-w-[1500px] px-5 pb-32 md:px-10">
       {/* Toolbar */}
-      <div className="sticky top-0 z-30 -mx-5 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-bone/10 bg-obsidian/80 px-5 py-4 backdrop-blur-xl md:-mx-10 md:px-10">
-        <label className="flex min-w-0 basis-full items-center gap-3 border-b border-bone/15 py-1.5 focus-within:border-gold sm:max-w-sm sm:flex-1 sm:basis-auto">
-          <Search className="size-4 shrink-0 text-gold" strokeWidth={1.25} />
+      <div className="sticky top-0 z-30 -mx-5 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-hairline bg-canvas/80 px-5 py-4 backdrop-blur-xl md:-mx-10 md:px-10">
+        <label className="flex min-w-0 basis-full items-center gap-3 border-b border-ink/20 py-1.5 focus-within:border-cognac sm:max-w-sm sm:flex-1 sm:basis-auto">
+          <Search className="size-4 shrink-0 text-cognac" strokeWidth={1.25} />
           <span className="sr-only">Search the collection</span>
           <input
             type="search"
             value={f.q}
             onChange={(e) => setF((s) => ({ ...s, q: e.target.value }))}
             placeholder="Search the collection"
-            className="w-full bg-transparent text-sm text-bone placeholder:text-bone/35 focus:outline-none"
+            className="w-full bg-transparent text-sm text-ink placeholder:text-taupe/70 focus:outline-none"
           />
         </label>
         <button
           type="button"
           onClick={() => setDrawer(true)}
-          className="inline-flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.3em] text-bone/80 hover:text-gold lg:hidden"
+          className="inline-flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.3em] text-ink/80 hover:text-cognac lg:hidden"
         >
           <SlidersHorizontal className="size-4" strokeWidth={1.25} />
           Filters{activeCount ? ` (${activeCount})` : ""}
         </button>
         <div className="ml-auto flex items-center gap-3">
-          <p className="hidden font-display text-[10px] uppercase tracking-[0.3em] text-bone/40 sm:block" aria-live="polite">
+          <p className="hidden font-display text-[10px] uppercase tracking-[0.3em] text-taupe sm:block" aria-live="polite">
             {results.length} {results.length === 1 ? "piece" : "pieces"}
           </p>
           <label className="flex items-center gap-2">
-            <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/40">Sort</span>
+            <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Sort</span>
             <select
               value={f.sort}
               onChange={(e) => setF((s) => ({ ...s, sort: e.target.value as SortKey }))}
-              className="cursor-pointer border-0 bg-transparent py-1 pr-6 font-display text-[11px] uppercase tracking-[0.2em] text-bone focus:outline-none focus:ring-0 [&>option]:bg-obsidian"
+              className="cursor-pointer border-0 bg-transparent py-1 pr-6 font-display text-[11px] uppercase tracking-[0.2em] text-ink focus:outline-none focus:ring-0 [&>option]:bg-canvas"
             >
               {SORTS.map((s) => (
                 <option key={s.key} value={s.key}>
@@ -223,11 +223,11 @@ export default function ShopView({
           )}
           {results.length === 0 ? (
             <div className="flex flex-col items-start gap-6 py-24">
-              <p className="font-serif text-4xl italic text-bone/70">Nothing in the atelier matches.</p>
+              <p className="font-serif text-4xl italic text-ink/70">Nothing in the atelier matches.</p>
               <button
                 type="button"
                 onClick={() => setF((s) => ({ ...DEFAULT_FILTERS, sort: s.sort }))}
-                className="font-display text-[10px] uppercase tracking-[0.3em] text-gold underline underline-offset-8"
+                className="font-display text-[10px] uppercase tracking-[0.3em] text-cognac underline underline-offset-8"
               >
                 Reset search &amp; filters
               </button>
@@ -257,11 +257,11 @@ export default function ShopView({
         <div className="flex-1 overflow-y-auto px-6 pb-10 pt-16" data-lenis-prevent>
           {panel}
         </div>
-        <div className="border-t border-bone/10 p-5">
+        <div className="border-t border-hairline p-5">
           <button
             type="button"
             onClick={() => setDrawer(false)}
-            className="w-full bg-bone py-4 font-display text-[11px] uppercase tracking-[0.3em] text-obsidian"
+            className="w-full bg-ink py-4 font-display text-[11px] uppercase tracking-[0.3em] text-canvas"
           >
             Show {results.length} {results.length === 1 ? "piece" : "pieces"}
           </button>
@@ -276,8 +276,8 @@ export default function ShopView({
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   const id = `filter-${title.toLowerCase()}`;
   return (
-    <div role="group" aria-labelledby={id} className="border-t border-bone/10 py-6 first:border-t-0 first:pt-0">
-      <p id={id} className="mb-4 font-display text-[10px] uppercase tracking-[0.35em] text-bone/45">
+    <div role="group" aria-labelledby={id} className="border-t border-hairline py-6 first:border-t-0 first:pt-0">
+      <p id={id} className="mb-4 font-display text-[10px] uppercase tracking-[0.35em] text-taupe">
         {title}
       </p>
       {children}
@@ -317,8 +317,8 @@ function FilterPanel({
               <li key={c.key}>
                 <Link
                   href={`/shop/${c.slug}`}
-                  className={`text-sm transition-colors hover:text-gold ${
-                    fixedCategory === c.key ? "text-gold" : "text-bone/60"
+                  className={`text-sm transition-colors hover:text-cognac ${
+                    fixedCategory === c.key ? "text-cognac" : "text-taupe"
                   }`}
                 >
                   {c.long}
@@ -326,14 +326,14 @@ function FilterPanel({
               </li>
             ) : (
               <li key={c.key}>
-                <label className="group flex cursor-pointer items-center gap-3 text-sm text-bone/70 hover:text-bone">
+                <label className="group flex cursor-pointer items-center gap-3 text-sm text-ink/70 hover:text-ink">
                   <input
                     type="checkbox"
                     checked={f.categories.includes(c.key)}
                     onChange={() => setF((s) => ({ ...s, categories: toggle(s.categories, c.key), sizes: [] }))}
                     className="peer sr-only"
                   />
-                  <span className="grid size-3.5 place-items-center border border-bone/30 peer-checked:border-gold peer-checked:bg-gold peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-gold" />
+                  <span className="grid size-3.5 place-items-center border border-ink/35 peer-checked:border-ink peer-checked:bg-ink peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-cognac" />
                   {c.long}
                 </label>
               </li>
@@ -343,14 +343,14 @@ function FilterPanel({
       </Group>
 
       <Group title="Price">
-        <div className="flex justify-between font-display text-xs tabular-nums text-bone/80">
+        <div className="flex justify-between font-display text-xs tabular-nums text-ink/80">
           <span>{formatPrice(min)}</span>
           <span>{formatPrice(max)}</span>
         </div>
         <div className="relative mt-4 h-5">
-          <div className="absolute top-1/2 h-px w-full -translate-y-1/2 bg-bone/15" />
+          <div className="absolute top-1/2 h-px w-full -translate-y-1/2 bg-ink/10" />
           <div
-            className="absolute top-1/2 h-px -translate-y-1/2 bg-gold"
+            className="absolute top-1/2 h-px -translate-y-1/2 bg-brass"
             style={{ left: `${((min - bounds.lo) / span) * 100}%`, right: `${100 - ((max - bounds.lo) / span) * 100}%` }}
           />
           <input
@@ -392,11 +392,11 @@ function FilterPanel({
                 type="button"
                 aria-pressed={on}
                 onClick={() => setF((s) => ({ ...s, colors: toggle(s.colors, c) }))}
-                className={`flex items-center gap-3 text-left text-sm transition-colors ${on ? "text-bone" : "text-bone/60 hover:text-bone"}`}
+                className={`flex items-center gap-3 text-left text-sm transition-colors ${on ? "text-ink" : "text-taupe hover:text-ink"}`}
               >
                 <Swatch color={c} size={14} selected={on} />
                 {c}
-                {on && <span className="ml-auto size-1 rounded-full bg-gold" />}
+                {on && <span className="ml-auto size-1 rounded-full bg-brass" />}
               </button>
             );
           })}
@@ -414,7 +414,7 @@ function FilterPanel({
                 aria-pressed={on}
                 onClick={() => setF((x) => ({ ...x, sizes: toggle(x.sizes, s) }))}
                 className={`min-w-10 px-2.5 py-2 font-display text-[11px] transition-colors ${
-                  on ? "bg-bone text-obsidian" : "border border-bone/15 text-bone/70 hover:border-gold"
+                  on ? "bg-ink text-canvas" : "border border-ink/20 text-ink/70 hover:border-cognac"
                 }`}
               >
                 {s}
@@ -425,7 +425,7 @@ function FilterPanel({
       </Group>
 
       <Group title="Availability">
-        <label className="flex cursor-pointer items-center justify-between text-sm text-bone/70">
+        <label className="flex cursor-pointer items-center justify-between text-sm text-ink/70">
           In stock only
           <input
             type="checkbox"
@@ -433,7 +433,7 @@ function FilterPanel({
             onChange={(e) => setF((s) => ({ ...s, inStock: e.target.checked }))}
             className="peer sr-only"
           />
-          <span className="relative h-5 w-9 rounded-full border border-bone/25 transition-colors after:absolute after:left-0.5 after:top-1/2 after:size-3.5 after:-translate-y-1/2 after:rounded-full after:bg-bone/60 after:transition-transform peer-checked:border-gold peer-checked:after:translate-x-4 peer-checked:after:bg-gold peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-gold" />
+          <span className="relative h-5 w-9 rounded-full border border-ink/35 transition-colors after:absolute after:left-0.5 after:top-1/2 after:size-3.5 after:-translate-y-1/2 after:rounded-full after:bg-taupe after:transition-transform peer-checked:border-ink peer-checked:bg-ink peer-checked:after:translate-x-4 peer-checked:after:bg-canvas peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-cognac" />
         </label>
       </Group>
 
@@ -441,7 +441,7 @@ function FilterPanel({
         <button
           type="button"
           onClick={clear}
-          className="mt-2 font-display text-[10px] uppercase tracking-[0.3em] text-gold underline underline-offset-8"
+          className="mt-2 font-display text-[10px] uppercase tracking-[0.3em] text-cognac underline underline-offset-8"
         >
           Clear all ({activeCount})
         </button>
@@ -499,14 +499,14 @@ function ActiveChips({
           key={c.key}
           type="button"
           onClick={c.remove}
-          className="inline-flex items-center gap-2 border border-bone/15 px-3 py-1.5 text-xs text-bone/80 transition-colors hover:border-gold hover:text-gold"
+          className="inline-flex items-center gap-2 border border-ink/20 px-3 py-1.5 text-xs text-ink/80 transition-colors hover:border-cognac hover:text-cognac"
         >
           {c.label}
           <X className="size-3" strokeWidth={1.5} aria-hidden />
           <span className="sr-only">Remove filter</span>
         </button>
       ))}
-      <button type="button" onClick={clear} className="ml-2 text-xs text-bone/45 underline underline-offset-4 hover:text-gold">
+      <button type="button" onClick={clear} className="ml-2 text-xs text-taupe underline underline-offset-4 hover:text-cognac">
         Clear all
       </button>
     </div>

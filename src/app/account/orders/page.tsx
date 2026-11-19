@@ -15,9 +15,9 @@ async function OrderList() {
   const orders = await getOrders();
   if (!orders.length) {
     return (
-      <p className="mt-10 text-sm text-bone/50">
+      <p className="mt-10 text-sm text-taupe">
         You haven&apos;t placed an order yet.{" "}
-        <Link href="/shop" className="text-gold underline underline-offset-4">Start with the collection</Link>
+        <Link href="/shop" className="text-cognac underline underline-offset-4">Start with the collection</Link>
       </p>
     );
   }
@@ -27,20 +27,20 @@ async function OrderList() {
         <li key={o.id}>
           <Link
             href={`/account/orders/${o.id}`}
-            className="group block border border-bone/10 p-6 transition-colors hover:border-gold/40 sm:p-8"
+            className="group block border border-hairline p-6 transition-colors hover:border-cognac/40 sm:p-8"
           >
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <span className="font-display text-sm tracking-[0.2em]">{o.orderNumber}</span>
               <StatusPill status={o.status} />
-              <span className="text-sm text-bone/45">{fmt.format(o.createdAt)}</span>
+              <span className="text-sm text-taupe">{fmt.format(o.createdAt)}</span>
               <span className="ml-auto flex items-center gap-3 font-display tabular-nums">
                 {formatPrice(o.total)}
-                <ArrowUpRight className="size-4 text-bone/40 group-hover:text-gold" strokeWidth={1.25} />
+                <ArrowUpRight className="size-4 text-taupe group-hover:text-cognac" strokeWidth={1.25} />
               </span>
             </div>
             <div className="mt-6 flex gap-3">
               {o.items.map((it) => (
-                <span key={it.id} className="relative aspect-[4/5] w-16 overflow-hidden bg-espresso/30">
+                <span key={it.id} className="relative aspect-[4/5] w-16 overflow-hidden bg-stone">
                   <ProductImage src={it.image ?? ""} alt={it.name} fill sizes="64px" className="object-cover" />
                 </span>
               ))}
@@ -58,7 +58,7 @@ export default function OrdersPage() {
       <h1 className="font-serif text-[clamp(2.75rem,6vw,5rem)] font-light leading-none">
         Order <em className="text-cognac">history</em>
       </h1>
-      <Suspense fallback={<div className="mt-10 h-64 animate-pulse bg-bone/[0.02]" />}>
+      <Suspense fallback={<div className="mt-10 h-64 animate-pulse bg-stone/50" />}>
         <OrderList />
       </Suspense>
     </>

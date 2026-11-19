@@ -16,20 +16,20 @@ const PANEL: Record<
     initial: { x: "100%" },
     animate: { x: 0 },
     exit: { x: "100%" },
-    className: "ml-auto flex h-full w-full max-w-[460px] flex-col border-l border-bone/10",
+    className: "ml-auto flex h-full w-full max-w-[460px] flex-col border-l border-hairline",
   },
   center: {
     initial: { opacity: 0, y: 30, scale: 0.98 },
     animate: { opacity: 1, y: 0, scale: 1 },
     exit: { opacity: 0, y: 20, scale: 0.98 },
     className:
-      "m-auto max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-5xl overflow-y-auto border border-bone/10",
+      "m-auto max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-5xl overflow-y-auto border border-hairline",
   },
   top: {
     initial: { y: "-100%" },
     animate: { y: 0 },
     exit: { y: "-100%" },
-    className: "mb-auto max-h-[100svh] w-full overflow-y-auto border-b border-bone/10",
+    className: "mb-auto max-h-[100svh] w-full overflow-y-auto border-b border-hairline",
   },
   full: {
     initial: { clipPath: "inset(0 0 100% 0)" },
@@ -121,7 +121,7 @@ export default function Overlay({
         <div className="fixed inset-0 z-[80] flex" role="presentation">
           <motion.div
             aria-hidden
-            className="absolute inset-0 bg-obsidian/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-ink/25 backdrop-blur-[3px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -138,14 +138,14 @@ export default function Overlay({
             animate={v.animate}
             exit={v.exit}
             transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            className={`relative z-10 bg-obsidian text-bone ${v.className} ${panelClassName}`}
+            className={`relative z-10 bg-cream text-ink shadow-float ${v.className} ${panelClassName}`}
           >
             {showClose && (
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="absolute right-4 top-4 z-20 grid size-10 place-items-center rounded-full border border-bone/15 bg-obsidian/60 text-bone/70 backdrop-blur transition-colors hover:border-gold hover:text-gold"
+                className="absolute right-4 top-4 z-20 grid size-10 place-items-center rounded-full border border-ink/20 bg-cream/85 text-ink/70 backdrop-blur transition-colors hover:border-cognac hover:text-cognac"
               >
                 <X className="size-4" strokeWidth={1.25} />
               </button>

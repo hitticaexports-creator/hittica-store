@@ -32,24 +32,24 @@ export default function CartDrawer() {
 
   return (
     <Overlay open={open} onClose={ui.closeCart} label="Shopping bag" variant="right">
-      <header className="border-b border-bone/10 px-6 pb-6 pt-7">
+      <header className="border-b border-hairline px-6 pb-6 pt-7">
         <Eyebrow>Your bag</Eyebrow>
         <h2 className="mt-3 font-serif text-3xl italic">
           {cartCount(lines)} {cartCount(lines) === 1 ? "piece" : "pieces"}
         </h2>
         {/* Free shipping progress */}
         <div className="mt-6">
-          <p className="text-xs text-bone/60" aria-live="polite">
+          <p className="text-xs text-taupe" aria-live="polite">
             {remaining > 0 ? (
               <>
-                You are <span className="text-gold">{formatPrice(remaining)}</span> from complimentary shipping
+                You are <span className="text-cognac">{formatPrice(remaining)}</span> from complimentary shipping
               </>
             ) : (
-              <span className="text-gold">Complimentary worldwide shipping unlocked</span>
+              <span className="text-cognac">Complimentary worldwide shipping unlocked</span>
             )}
           </p>
           <div
-            className="mt-3 h-px w-full bg-bone/10"
+            className="mt-3 h-px w-full bg-ink/10"
             role="progressbar"
             aria-label="Progress to free shipping"
             aria-valuemin={0}
@@ -57,7 +57,7 @@ export default function CartDrawer() {
             aria-valuenow={Math.round(progress * 100)}
           >
             <motion.div
-              className="h-px origin-left bg-gradient-to-r from-cognac to-gold"
+              className="h-px origin-left bg-gradient-to-r from-cognac to-cognac"
               initial={false}
               animate={{ scaleX: progress }}
               transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
@@ -69,13 +69,13 @@ export default function CartDrawer() {
       <div className="flex-1 overflow-y-auto px-6" data-lenis-prevent>
         {lines.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-6 py-16 text-center">
-            <p className="font-serif text-2xl italic text-bone/70">Your bag is empty.</p>
+            <p className="font-serif text-2xl italic text-ink/70">Your bag is empty.</p>
             <Link href="/shop" onClick={ui.closeCart} className={btnPrimary}>
               Explore the collection
             </Link>
           </div>
         ) : (
-          <ul className="divide-y divide-bone/10">
+          <ul className="divide-y divide-hairline">
             <AnimatePresence initial={false}>
               {lines.map((l) => (
                 <motion.li
@@ -90,7 +90,7 @@ export default function CartDrawer() {
                   <Link
                     href={`/product/${l.slug}`}
                     onClick={ui.closeCart}
-                    className="relative aspect-[4/5] w-24 shrink-0 overflow-hidden bg-espresso/30"
+                    className="relative aspect-[4/5] w-24 shrink-0 overflow-hidden bg-stone"
                   >
                     <ProductImage src={l.image} alt={l.name} fill sizes="96px" className="object-cover" />
                   </Link>
@@ -98,7 +98,7 @@ export default function CartDrawer() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate font-serif text-lg leading-tight">{l.name}</p>
-                        <p className="mt-1 text-[11px] text-bone/50">
+                        <p className="mt-1 text-[11px] text-taupe">
                           {l.color}
                           {l.size !== "One Size" ? ` · ${l.size}` : ""}
                         </p>
@@ -107,18 +107,18 @@ export default function CartDrawer() {
                         type="button"
                         onClick={() => cart.remove(l.variantId)}
                         aria-label={`Remove ${l.name}`}
-                        className="text-bone/40 hover:text-gold"
+                        className="text-taupe hover:text-cognac"
                       >
                         <X className="size-4" strokeWidth={1.25} />
                       </button>
                     </div>
                     <div className="mt-auto flex items-center justify-between pt-3">
-                      <div className="flex items-center border border-bone/15">
+                      <div className="flex items-center border border-ink/20">
                         <button
                           type="button"
                           onClick={() => cart.setQuantity(l.variantId, l.quantity - 1)}
                           aria-label="Decrease quantity"
-                          className="grid size-8 place-items-center text-bone/60 hover:text-gold"
+                          className="grid size-8 place-items-center text-taupe hover:text-cognac"
                         >
                           <Minus className="size-3" />
                         </button>
@@ -128,7 +128,7 @@ export default function CartDrawer() {
                           onClick={() => cart.setQuantity(l.variantId, l.quantity + 1)}
                           disabled={l.quantity >= l.maxQty}
                           aria-label="Increase quantity"
-                          className="grid size-8 place-items-center text-bone/60 hover:text-gold disabled:opacity-30"
+                          className="grid size-8 place-items-center text-taupe hover:text-cognac disabled:opacity-30"
                         >
                           <Plus className="size-3" />
                         </button>
@@ -146,24 +146,24 @@ export default function CartDrawer() {
       </div>
 
       {lines.length > 0 && (
-        <footer className="border-t border-bone/10 px-6 py-6">
+        <footer className="border-t border-hairline px-6 py-6">
           <CouponForm coupon={coupon} subtotal={subtotal} />
           <dl className="mt-6 space-y-2 text-sm">
-            <div className="flex justify-between text-bone/60">
+            <div className="flex justify-between text-taupe">
               <dt>Subtotal</dt>
               <dd className="tabular-nums">{formatPrice(subtotal)}</dd>
             </div>
             {discount > 0 && (
-              <div className="flex justify-between text-gold">
+              <div className="flex justify-between text-cognac">
                 <dt>Discount · {coupon?.code}</dt>
                 <dd className="tabular-nums">−{formatPrice(discount)}</dd>
               </div>
             )}
-            <div className="flex justify-between text-bone/60">
+            <div className="flex justify-between text-taupe">
               <dt>Shipping</dt>
               <dd>{remaining > 0 ? "Calculated at checkout" : "Complimentary"}</dd>
             </div>
-            <div className="flex justify-between border-t border-bone/10 pt-3 font-serif text-2xl">
+            <div className="flex justify-between border-t border-hairline pt-3 font-serif text-2xl">
               <dt>Total</dt>
               <dd className="tabular-nums">{formatPrice(total)}</dd>
             </div>
@@ -211,12 +211,12 @@ function CouponForm({ coupon, subtotal }: { coupon: AppliedCoupon | null; subtot
 
   if (coupon) {
     return (
-      <div className="flex items-center justify-between border border-gold/30 px-4 py-3 text-xs">
-        <span className="flex items-center gap-2 text-gold">
+      <div className="flex items-center justify-between border border-cognac/30 px-4 py-3 text-xs">
+        <span className="flex items-center gap-2 text-cognac">
           <Tag className="size-3.5" strokeWidth={1.25} />
           {coupon.code} · {coupon.description ?? "applied"}
         </span>
-        <button type="button" onClick={() => cart.applyCoupon(null)} className="text-bone/50 underline underline-offset-4 hover:text-gold">
+        <button type="button" onClick={() => cart.applyCoupon(null)} className="text-taupe underline underline-offset-4 hover:text-cognac">
           Remove
         </button>
       </div>
@@ -225,23 +225,23 @@ function CouponForm({ coupon, subtotal }: { coupon: AppliedCoupon | null; subtot
 
   return (
     <form onSubmit={submit} noValidate>
-      <label htmlFor="coupon" className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">
+      <label htmlFor="coupon" className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">
         Promo code
       </label>
-      <div className="mt-2 flex border-b border-bone/20 focus-within:border-gold">
+      <div className="mt-2 flex border-b border-ink/20 focus-within:border-cognac">
         <input
           id="coupon"
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           placeholder="HITTICA10"
           autoComplete="off"
-          className="flex-1 bg-transparent py-2.5 text-sm uppercase tracking-[0.15em] placeholder:text-bone/25 focus:outline-none"
+          className="flex-1 bg-transparent py-2.5 text-sm uppercase tracking-[0.15em] placeholder:text-taupe/70 focus:outline-none"
           aria-describedby={state.error ? "coupon-error" : undefined}
         />
         <button
           type="submit"
           disabled={state.busy || !code.trim()}
-          className="font-display text-[10px] uppercase tracking-[0.3em] text-bone hover:text-gold disabled:text-bone/30"
+          className="font-display text-[10px] uppercase tracking-[0.3em] text-ink hover:text-cognac disabled:text-taupe/70"
         >
           {state.busy ? "Checking…" : "Apply"}
         </button>

@@ -43,15 +43,15 @@ export default function RegisterForm() {
   return (
     <form onSubmit={submit} className="space-y-8">
       <label className="block">
-        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">Full name</span>
+        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Full name</span>
         <input required autoComplete="name" value={form.name} onChange={set("name")} className={inputBase} />
       </label>
       <label className="block">
-        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">Email</span>
+        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Email</span>
         <input type="email" required autoComplete="email" value={form.email} onChange={set("email")} className={inputBase} />
       </label>
       <label className="block">
-        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">Password</span>
+        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Password</span>
         <input
           type="password"
           required
@@ -62,7 +62,7 @@ export default function RegisterForm() {
           className={inputBase}
           aria-describedby="pw-hint"
         />
-        <span id="pw-hint" className="mt-2 block text-xs text-bone/35">
+        <span id="pw-hint" className="mt-2 block text-xs text-taupe/70">
           At least 8 characters, with a letter and a number.
         </span>
       </label>
@@ -74,9 +74,9 @@ export default function RegisterForm() {
       <button type="submit" disabled={busy} className={`${btnPrimary} w-full`}>
         {busy ? "Creating account…" : "Create account"}
       </button>
-      <p className="text-sm text-bone/55">
+      <p className="text-sm text-taupe">
         Already a client?{" "}
-        <Link href="/login" className="text-gold underline underline-offset-4">
+        <Link href="/login" className="text-cognac underline underline-offset-4">
           Sign in
         </Link>
       </p>

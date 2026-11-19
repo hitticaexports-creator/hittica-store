@@ -24,12 +24,12 @@ export default function ReviewForm({ productId, slug }: { productId: string; slu
 
   if (status !== "authenticated") {
     return (
-      <div className="border border-bone/10 p-8">
+      <div className="border border-hairline p-8">
         <p className="font-serif text-2xl italic">Own this piece?</p>
-        <p className="mt-2 text-sm text-bone/55">Sign in to share how it has worn in.</p>
+        <p className="mt-2 text-sm text-taupe">Sign in to share how it has worn in.</p>
         <Link
           href={`/login?callbackUrl=${encodeURIComponent(`/product/${slug}#reviews`)}`}
-          className="mt-6 inline-block font-display text-[10px] uppercase tracking-[0.3em] text-gold underline underline-offset-8"
+          className="mt-6 inline-block font-display text-[10px] uppercase tracking-[0.3em] text-cognac underline underline-offset-8"
         >
           Sign in to write a review
         </Link>
@@ -39,9 +39,9 @@ export default function ReviewForm({ productId, slug }: { productId: string; slu
 
   if (state.done) {
     return (
-      <div className="border border-gold/30 p-8" role="status">
-        <p className="font-serif text-2xl italic text-gold">Thank you.</p>
-        <p className="mt-2 text-sm text-bone/60">Your review is now part of this piece&apos;s story.</p>
+      <div className="border border-cognac/30 p-8" role="status">
+        <p className="font-serif text-2xl italic text-cognac">Thank you.</p>
+        <p className="mt-2 text-sm text-taupe">Your review is now part of this piece&apos;s story.</p>
       </div>
     );
   }
@@ -66,10 +66,10 @@ export default function ReviewForm({ productId, slug }: { productId: string; slu
   }
 
   return (
-    <form onSubmit={submit} className="border border-bone/10 p-6 sm:p-8" noValidate>
+    <form onSubmit={submit} className="border border-hairline p-6 sm:p-8" noValidate>
       <p className="font-serif text-2xl italic">Write a review</p>
       <fieldset className="mt-6">
-        <legend className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">Your rating</legend>
+        <legend className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Your rating</legend>
         <div className="mt-3 flex gap-1" onPointerLeave={() => setHover(0)}>
           {[1, 2, 3, 4, 5].map((n) => (
             <button
@@ -82,7 +82,7 @@ export default function ReviewForm({ productId, slug }: { productId: string; slu
               className="p-1"
             >
               <Star
-                className={`size-6 transition-colors ${n <= (hover || rating) ? "fill-gold text-gold" : "text-bone/25"}`}
+                className={`size-6 transition-colors ${n <= (hover || rating) ? "fill-brass text-cognac" : "text-taupe/70"}`}
                 strokeWidth={1}
               />
             </button>
@@ -90,11 +90,11 @@ export default function ReviewForm({ productId, slug }: { productId: string; slu
         </div>
       </fieldset>
       <label className="mt-6 block">
-        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">Headline (optional)</span>
+        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Headline (optional)</span>
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className={inputBase} />
       </label>
       <label className="mt-6 block">
-        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">Your review</span>
+        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Your review</span>
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}

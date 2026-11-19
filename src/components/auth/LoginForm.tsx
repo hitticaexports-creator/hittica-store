@@ -39,7 +39,7 @@ export default function LoginForm() {
   return (
     <form onSubmit={submit} className="space-y-8">
       <label className="block">
-        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">Email</span>
+        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Email</span>
         <input
           type="email"
           required
@@ -50,7 +50,7 @@ export default function LoginForm() {
         />
       </label>
       <label className="block">
-        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-bone/50">Password</span>
+        <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Password</span>
         <input
           type="password"
           required
@@ -68,11 +68,11 @@ export default function LoginForm() {
       <button type="submit" disabled={busy} className={`${btnPrimary} w-full`}>
         {busy ? "Signing in…" : "Sign in"}
       </button>
-      <p className="text-sm text-bone/55">
+      <p className="text-sm text-taupe">
         New to Hittica?{" "}
         <Link
           href={`/register${callbackUrl !== "/account" ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : ""}`}
-          className="text-gold underline underline-offset-4"
+          className="text-cognac underline underline-offset-4"
         >
           Create an account
         </Link>

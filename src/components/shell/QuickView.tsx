@@ -19,7 +19,7 @@ export default function QuickView() {
     <Overlay open={!!product} onClose={ui.closeQuickView} label={product ? `Quick view: ${product.name}` : "Quick view"}>
       {product && (
         <div className="grid md:grid-cols-2">
-          <div className="relative aspect-[4/5] bg-espresso/30 md:aspect-auto md:min-h-[620px]">
+          <div className="relative aspect-[4/5] bg-stone md:aspect-auto md:min-h-[620px]">
             <ProductImage
               src={product.images[0] ?? ""}
               alt={product.name}
@@ -36,13 +36,13 @@ export default function QuickView() {
                 <Price price={product.price} compareAt={product.compareAt} className="font-display text-sm tracking-[0.1em]" />
                 {product.rating !== null && <Stars rating={product.rating} />}
               </div>
-              <p className="mt-5 line-clamp-3 text-sm leading-relaxed text-bone/60">{product.description}</p>
+              <p className="mt-5 line-clamp-3 text-sm leading-relaxed text-taupe">{product.description}</p>
             </div>
             <VariantPicker product={product} onAdded={ui.closeQuickView} />
             <Link
               href={`/product/${product.slug}`}
               onClick={ui.closeQuickView}
-              className="inline-flex items-center gap-2 self-start font-display text-[10px] uppercase tracking-[0.3em] text-bone/60 underline decoration-gold/40 underline-offset-8 hover:text-gold"
+              className="inline-flex items-center gap-2 self-start font-display text-[10px] uppercase tracking-[0.3em] text-taupe underline decoration-cognac/40 underline-offset-8 hover:text-cognac"
             >
               Full details <ArrowUpRight className="size-3.5" strokeWidth={1.25} />
             </Link>

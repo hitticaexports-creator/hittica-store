@@ -15,7 +15,7 @@ export function Price({
     <span className={`inline-flex items-baseline gap-2 tabular-nums ${className}`}>
       <span>{formatPrice(price)}</span>
       {compareAt && compareAt > price ? (
-        <s className="text-[0.85em] text-bone/35">{formatPrice(compareAt)}</s>
+        <s className="text-[0.85em] text-taupe/70">{formatPrice(compareAt)}</s>
       ) : null}
     </span>
   );
@@ -30,7 +30,7 @@ export function Stars({ rating, size = 12 }: { rating: number; size?: number }) 
           width={size}
           height={size}
           strokeWidth={1}
-          className={i <= Math.round(rating) ? "fill-gold text-gold" : "text-bone/25"}
+          className={i <= Math.round(rating) ? "fill-brass text-brass" : "text-ink/20"}
         />
       ))}
     </span>
@@ -49,8 +49,8 @@ export function Swatch({
   return (
     <span
       title={color}
-      className={`inline-block rounded-full ring-offset-2 ring-offset-obsidian ${
-        selected ? "ring-1 ring-gold" : "ring-1 ring-bone/20"
+      className={`inline-block rounded-full ring-offset-2 ring-offset-canvas ${
+        selected ? "ring-1 ring-cognac" : "ring-1 ring-ink/20"
       }`}
       style={{ width: size, height: size, background: COLOR_SWATCH[color] ?? "#777" }}
     />
@@ -60,7 +60,7 @@ export function Swatch({
 /** Uppercase micro-label used across the editorial UI. */
 export function Eyebrow({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <p className={`font-display text-[11px] uppercase tracking-[0.38em] text-gold ${className}`}>
+    <p className={`font-display text-[11px] uppercase tracking-[0.38em] text-cognac ${className}`}>
       {children}
     </p>
   );
@@ -91,10 +91,10 @@ export function LeatherGrain({
 }
 
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-3 bg-bone px-7 py-4 font-display text-[11px] uppercase tracking-[0.3em] text-obsidian transition-colors duration-500 hover:bg-gold disabled:cursor-not-allowed disabled:bg-bone/20 disabled:text-bone/40";
+  "inline-flex items-center justify-center gap-3 bg-ink px-7 py-4 font-display text-[11px] uppercase tracking-[0.3em] text-canvas transition-colors duration-500 hover:bg-cognac disabled:cursor-not-allowed disabled:bg-ink/15 disabled:text-taupe";
 
 export const btnGhost =
-  "inline-flex items-center justify-center gap-3 border border-bone/20 px-7 py-4 font-display text-[11px] uppercase tracking-[0.3em] text-bone transition-colors duration-500 hover:border-gold hover:text-gold disabled:opacity-40";
+  "inline-flex items-center justify-center gap-3 border border-ink/20 px-7 py-4 font-display text-[11px] uppercase tracking-[0.3em] text-ink transition-colors duration-500 hover:border-cognac hover:text-cognac disabled:opacity-40";
 
 export const inputBase =
-  "w-full border-0 border-b border-bone/20 bg-transparent px-0 py-3 font-sans text-sm text-bone placeholder:text-bone/30 transition-colors focus:border-gold focus:outline-none focus:ring-0";
+  "w-full border-0 border-b border-ink/20 bg-transparent px-0 py-3 font-sans text-sm text-ink placeholder:text-taupe/70 transition-colors focus:border-cognac focus:outline-none focus:ring-0";

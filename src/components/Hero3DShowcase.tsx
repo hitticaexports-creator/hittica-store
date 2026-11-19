@@ -81,14 +81,16 @@ function TiltCard({
   // Specular sheen follows the pointer; a gold band sweeps with the tilt angle.
   const sheenX = useTransform(px, [0, 1], [0, 100]);
   const sheenY = useTransform(py, [0, 1], [0, 100]);
-  const sheen = useMotionTemplate`radial-gradient(circle at ${sheenX}% ${sheenY}%, rgba(242,239,233,0.32) 0%, rgba(242,239,233,0.08) 22%, transparent 48%)`;
+  const sheen = useMotionTemplate`radial-gradient(circle at ${sheenX}% ${sheenY}%, rgba(255,253,248,0.55) 0%, rgba(255,253,248,0.12) 24%, transparent 50%)`;
   const bandAngle = useTransform(px, [0, 1], [100, 160]);
   const bandPos = useTransform(px, [0, 1], [-30, 130]);
   const bandStart = useTransform(bandPos, (v) => v - 22);
   const bandEnd = useTransform(bandPos, (v) => v + 22);
-  const band = useMotionTemplate`linear-gradient(${bandAngle}deg, transparent ${bandStart}%, rgba(197,160,89,0.28) ${bandPos}%, transparent ${bandEnd}%)`;
+  const band = useMotionTemplate`linear-gradient(${bandAngle}deg, transparent ${bandStart}%, rgba(184,147,82,0.22) ${bandPos}%, transparent ${bandEnd}%)`;
 
   const glareOpacity = useSpring(0, { stiffness: 120, damping: 20 });
+  const shadowX = useTransform(rotateY, (v) => -v * 1.6);
+  const shadowScale = useTransform(rotateX, (v) => 1 - Math.abs(v) / 90);
 
   function onMove(e: PointerEvent<HTMLAnchorElement>) {
     if (reduce || e.pointerType === "touch") return;
@@ -119,17 +121,15 @@ function TiltCard({
         onPointerMove={onMove}
         onPointerEnter={onEnter}
         onPointerLeave={onLeave}
-        className="group block rounded-[2px] outline-none focus-visible:ring-1 focus-visible:ring-gold focus-visible:ring-offset-4 focus-visible:ring-offset-obsidian"
+        className="group block rounded-[2px] outline-none focus-visible:ring-1 focus-visible:ring-cognac focus-visible:ring-offset-4 focus-visible:ring-offset-canvas"
         aria-label={`${product.name}, ${formatPrice(product.price)}`}
       >
         <motion.article
           style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
-          className="relative aspect-[4/5] w-full overflow-hidden rounded-[2px] border border-bone/10 bg-espresso/40 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)]"
+          className="relative w-full border border-hairline bg-cream shadow-studio"
         >
-          <motion.div
-            className="absolute inset-0"
-            style={{ transform: "translateZ(0px)" }}
-          >
+          {/* Studio backdrop + product */}
+          <div className="relative aspect-[4/5] overflow-hidden bg-stone">
             <Image
               src={product.image}
               alt={product.name}
@@ -139,58 +139,64 @@ function TiltCard({
               priority={index === 1}
               className="object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
             />
-            {/* Vignette for legibility */}
-            <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/10 to-transparent" />
-          </motion.div>
+            {/* Soft studio floor shadow */}
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_14%_at_50%_94%,rgb(26_24_23/0.18),transparent)]" />
 
-          {/* Specular layers */}
-          <motion.div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 mix-blend-soft-light"
-            style={{ backgroundImage: sheen, opacity: glareOpacity }}
-          />
-          <motion.div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 mix-blend-screen"
-            style={{ backgroundImage: band, opacity: glareOpacity }}
-          />
+            {/* Specular layers */}
+            <motion.div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 mix-blend-soft-light"
+              style={{ backgroundImage: sheen, opacity: glareOpacity }}
+            />
+            <motion.div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 mix-blend-multiply"
+              style={{ backgroundImage: band, opacity: glareOpacity }}
+            />
 
-          {/* Caption floats above the image plane */}
+            <span
+              aria-hidden
+              className="absolute right-4 top-4 grid size-9 place-items-center rounded-full border border-ink/15 bg-cream/80 text-ink/70 backdrop-blur transition-colors duration-500 group-hover:border-cognac group-hover:text-cognac"
+              style={{ transform: "translateZ(40px)" }}
+            >
+              <ArrowUpRight className="size-4" strokeWidth={1.25} />
+            </span>
+
+            {/* Index numeral — editorial detail */}
+            <span
+              aria-hidden
+              className="absolute left-4 top-3 font-serif text-sm italic text-taupe"
+              style={{ transform: "translateZ(30px)" }}
+            >
+              {String(index + 1).padStart(2, "0")}
+            </span>
+          </div>
+
+          {/* Caption floats above the card plane */}
           <div
-            className="absolute inset-x-0 bottom-0 p-5"
-            style={{ transform: "translateZ(50px)" }}
+            className="flex items-end justify-between gap-3 border-t border-hairline px-5 py-4"
+            style={{ transform: "translateZ(36px)" }}
           >
             <div className="min-w-0">
-              <p className="truncate font-display text-[10px] uppercase tracking-[0.32em] text-gold">
+              <p className="truncate font-display text-[10px] uppercase tracking-[0.32em] text-cognac">
                 {categoryLabel(product.category)}
-                {product.color ? ` · ${product.color}` : ""}
               </p>
-              <h3 className="mt-2 font-serif text-[clamp(1.35rem,1.9vw,1.75rem)] leading-[0.95] text-bone">
+              <h3 className="mt-1.5 line-clamp-2 font-serif text-[clamp(1.2rem,1.55vw,1.5rem)] leading-[1.02] text-ink">
                 {product.name}
               </h3>
             </div>
-            <p className="mt-3 font-display text-xs tabular-nums tracking-[0.2em] text-bone/70">
+            <p className="shrink-0 font-display text-xs tabular-nums tracking-[0.15em] text-ink/80">
               {formatPrice(product.price)}
             </p>
           </div>
-
-          <span
-            aria-hidden
-            className="absolute right-4 top-4 grid size-9 place-items-center rounded-full border border-bone/20 text-bone/70 transition-colors duration-500 group-hover:border-gold group-hover:text-gold"
-            style={{ transform: "translateZ(40px)" }}
-          >
-            <ArrowUpRight className="size-4" strokeWidth={1.25} />
-          </span>
-
-          {/* Index numeral — editorial detail */}
-          <span
-            aria-hidden
-            className="absolute left-4 top-3 font-serif text-sm italic text-bone/50"
-            style={{ transform: "translateZ(30px)" }}
-          >
-            {String(index + 1).padStart(2, "0")}
-          </span>
         </motion.article>
+
+        {/* Ground shadow that drifts against the tilt, like a lit gallery plinth */}
+        <motion.div
+          aria-hidden
+          style={{ x: shadowX, scaleX: shadowScale }}
+          className="pointer-events-none mx-auto mt-4 h-6 w-4/5 rounded-[100%] bg-ink/25 blur-xl"
+        />
       </Link>
     </motion.div>
   );
@@ -213,12 +219,12 @@ export default function Hero3DShowcase({ products }: { products: HeroProduct[] }
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative isolate flex min-h-[100svh] w-full flex-col overflow-hidden bg-obsidian"
+      className="relative isolate flex min-h-[100svh] w-full flex-col overflow-hidden bg-canvas"
     >
-      {/* Studio backdrop: warm floor bounce + top falloff */}
+      {/* Gallery backdrop: skylight bloom + warm floor bounce */}
       <div
         aria-hidden
-        className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_70%_55%_at_70%_55%,rgba(154,91,37,0.22),transparent_70%),radial-gradient(ellipse_60%_40%_at_20%_100%,rgba(197,160,89,0.08),transparent_70%)]"
+        className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_60%_55%_at_72%_42%,rgba(255,253,248,0.95),transparent_70%),radial-gradient(ellipse_70%_45%_at_70%_100%,rgba(184,147,82,0.16),transparent_70%),linear-gradient(180deg,#f7f5f0_0%,#efebe4_100%)]"
       />
 
       {/* WebGL layer */}
@@ -229,7 +235,7 @@ export default function Hero3DShowcase({ products }: { products: HeroProduct[] }
       {/* Film grain */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 opacity-[0.06] mix-blend-overlay"
+        className="pointer-events-none absolute inset-0 -z-10 opacity-[0.05] mix-blend-multiply"
         style={{
           backgroundImage:
             "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")",
@@ -246,9 +252,9 @@ export default function Hero3DShowcase({ products }: { products: HeroProduct[] }
           <motion.p
             variants={reveal}
             custom={0}
-            className="flex items-center gap-4 font-display text-[11px] uppercase tracking-[0.4em] text-gold"
+            className="flex items-center gap-4 font-display text-[11px] uppercase tracking-[0.4em] text-cognac"
           >
-            <span className="h-px w-10 bg-gold/60" />
+            <span className="h-px w-10 bg-brass/60" />
             Atelier — Collection Nº 01
           </motion.p>
 
@@ -256,7 +262,7 @@ export default function Hero3DShowcase({ products }: { products: HeroProduct[] }
             id="hero-title"
             variants={reveal}
             custom={1}
-            className="mt-8 font-serif text-[clamp(4.5rem,13vw,11rem)] font-light italic leading-[0.82] tracking-[-0.02em] text-bone"
+            className="mt-8 font-serif text-[clamp(4.5rem,13vw,11rem)] font-light italic leading-[0.82] tracking-[-0.02em] text-ink"
           >
             Hittica
           </motion.h1>
@@ -264,7 +270,7 @@ export default function Hero3DShowcase({ products }: { products: HeroProduct[] }
           <motion.p
             variants={reveal}
             custom={2}
-            className="mt-8 max-w-md font-serif text-[clamp(1.35rem,2.2vw,1.9rem)] leading-snug text-bone/80"
+            className="mt-8 max-w-md font-serif text-[clamp(1.35rem,2.2vw,1.9rem)] leading-snug text-ink/80"
           >
             Western leather, quietly made. Burnished by hand,
             <span className="text-cognac"> built to outlast the trend.</span>
@@ -277,16 +283,16 @@ export default function Hero3DShowcase({ products }: { products: HeroProduct[] }
           >
             <Link
               href="/shop"
-              className="group relative inline-flex items-center gap-3 font-display text-xs uppercase tracking-[0.3em] text-bone"
+              className="group relative inline-flex items-center gap-3 font-display text-xs uppercase tracking-[0.3em] text-ink"
             >
               Enter the collection
               <ArrowUpRight
                 className="size-4 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                 strokeWidth={1.25}
               />
-              <span className="absolute -bottom-2 left-0 h-px w-full origin-left scale-x-100 bg-gold/70 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-0" />
+              <span className="absolute -bottom-2 left-0 h-px w-full origin-left scale-x-100 bg-brass/70 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-0" />
             </Link>
-            <p className="font-display text-[11px] uppercase tracking-[0.3em] text-bone/40">
+            <p className="font-display text-[11px] uppercase tracking-[0.3em] text-taupe">
               Belts · Wallets · Bags · Jackets · Shoes · Sandals
             </p>
           </motion.div>
@@ -312,9 +318,9 @@ export default function Hero3DShowcase({ products }: { products: HeroProduct[] }
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.4, duration: 1.2 }}
-        className="mx-auto flex w-full max-w-[1500px] items-center justify-between border-t border-bone/10 px-5 py-5 font-display text-[10px] uppercase tracking-[0.35em] text-bone/40 md:px-10"
+        className="mx-auto flex w-full max-w-[1500px] items-center justify-between gap-6 border-t border-hairline px-5 py-5 font-display text-[10px] uppercase tracking-[0.25em] sm:tracking-[0.35em] text-taupe md:px-10"
       >
-        <span>Full-grain · Vegetable-tanned</span>
+        <span className="min-w-0 truncate">Full-grain · Vegetable-tanned</span>
         <span className="hidden sm:inline">Scroll</span>
         <span>Est. 2026</span>
       </motion.div>

@@ -14,8 +14,8 @@ export default function WishlistGrid() {
   if (!items.length) {
     return (
       <div className="mt-12 flex flex-col items-start gap-6">
-        <p className="font-serif text-3xl italic text-bone/60">Nothing saved yet.</p>
-        <p className="max-w-md text-sm text-bone/45">
+        <p className="font-serif text-3xl italic text-taupe">Nothing saved yet.</p>
+        <p className="max-w-md text-sm text-taupe">
           Tap the heart on any piece to keep it here. Your wishlist is saved on this device.
         </p>
         <Link href="/shop" className={btnPrimary}>
