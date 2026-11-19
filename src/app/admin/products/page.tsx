@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Suspense } from "react";
+import BulkUpload from "@/components/admin/products/BulkUpload";
 import ProductTable, { type FeatureFilter, type StockFilter } from "@/components/admin/products/ProductTable";
 import { btnInk, PageHeader, Skeleton } from "@/components/admin/ui";
 import { getAdminProducts } from "@/lib/admin/queries";
@@ -31,6 +32,7 @@ export default function AdminProductsPage(props: PageProps<"/admin/products">) {
   return (
     <>
       <PageHeader eyebrow="Catalogue" title="Products" description="Search, filter and toggle what the storefront shows. Open a piece to edit photos, pricing and variant stock.">
+        <BulkUpload />
         <Link href="/admin/products/new" className={btnInk}>
           <Plus className="size-3.5" strokeWidth={1.5} /> New product
         </Link>
