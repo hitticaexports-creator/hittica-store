@@ -1,7 +1,7 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 
@@ -127,38 +127,82 @@ function Particles({ count }: { count: number }) {
   );
 }
 
-/** A slow-turning burnished cognac leather ring — the gallery's sculptural centrepiece. */
-function StudioSculpture() {
+/** Outline of the Hittica "H" monogram (centered, ~2.6 × 3.2 units). */
+function hShape() {
+  const W = 2.6, H = 3.2, bar = 0.78, cross = 0.62;
+  const x0 = -W / 2, x1 = W / 2, y0 = -H / 2, y1 = H / 2;
+  const s = new THREE.Shape();
+  s.moveTo(x0, y0);
+  s.lineTo(x0 + bar, y0);
+  s.lineTo(x0 + bar, -cross / 2);
+  s.lineTo(x1 - bar, -cross / 2);
+  s.lineTo(x1 - bar, y0);
+  s.lineTo(x1, y0);
+  s.lineTo(x1, y1);
+  s.lineTo(x1 - bar, y1);
+  s.lineTo(x1 - bar, cross / 2);
+  s.lineTo(x0 + bar, cross / 2);
+  s.lineTo(x0 + bar, y1);
+  s.lineTo(x0, y1);
+  s.closePath();
+  return s;
+}
+
+/** Hittica's signature belt buckle: a sculpted, beveled brushed-brass "H". */
+function BuckleH() {
   const group = useRef<THREE.Group>(null);
+  // On phones the copy sits over the canvas: keep the buckle smaller, further back and low behind the card row.
+  const narrow = useThree((s) => s.size.width < 768);
+
+  const geometry = useMemo(() => {
+    const g = new THREE.ExtrudeGeometry(hShape(), {
+      depth: 0.42,
+      bevelEnabled: true,
+      bevelThickness: 0.16,
+      bevelSize: 0.13,
+      bevelOffset: 0,
+      bevelSegments: 10,
+      curveSegments: 12,
+    });
+    g.center();
+    g.computeVertexNormals();
+    return g;
+  }, []);
 
   useFrame((state, delta) => {
     if (!group.current) return;
-    group.current.rotation.y += delta * 0.12;
-    group.current.rotation.x = 0.35 + Math.sin(state.clock.elapsedTime * 0.3) * 0.08;
-    group.current.position.y = Math.sin(state.clock.elapsedTime * 0.5) * 0.08;
+    group.current.rotation.y += delta * 0.18;
+    group.current.rotation.x = 0.12 + Math.sin(state.clock.elapsedTime * 0.3) * 0.08;
+    group.current.position.y = (narrow ? -3.4 : 0.35) + Math.sin(state.clock.elapsedTime * 0.5) * 0.08;
   });
 
   return (
-    <group ref={group} position={[1.6, 0, -2.5]}>
-      <mesh>
-        <torusGeometry args={[2.1, 0.32, 64, 200]} />
+    <group ref={group} position={narrow ? [0.6, -3.4, -8] : [2.2, 0.35, -5]} scale={narrow ? 0.8 : 1.45}>
+      <mesh geometry={geometry}>
         <meshPhysicalMaterial
-          color="#7a4419"
-          roughness={0.5}
-          metalness={0.02}
-          clearcoat={0.45}
-          clearcoatRoughness={0.35}
-          sheen={0.8}
-          sheenColor="#d9a56b"
-          sheenRoughness={0.45}
+          color="#C5A059"
+          metalness={0.85}
+          roughness={0.25}
+          clearcoat={0.3}
+          clearcoatRoughness={0.4}
+          envMapIntensity={0.9}
         />
       </mesh>
-      {/* Thin gold stitch line riding the ring */}
-      <mesh>
-        <torusGeometry args={[2.1, 0.012, 8, 300]} />
-        <meshStandardMaterial color="#B89352" metalness={0.85} roughness={0.28} />
-      </mesh>
     </group>
+  );
+}
+
+/** Warm studio reflections built in code (no HDR download): softboxes + a bounce card. */
+function StudioEnvironment() {
+  return (
+    <Environment resolution={256} frames={1}>
+      <color attach="background" args={["#8a6a45"]} />
+      <Lightformer form="rect" intensity={2.2} color="#fff1dc" position={[0, 5, -2]} rotation-x={Math.PI / 2} scale={[10, 4, 1]} />
+      <Lightformer form="rect" intensity={2} color="#fff8ee" position={[-5, 1, 2]} rotation-y={Math.PI / 2} scale={[4, 8, 1]} />
+      <Lightformer form="rect" intensity={1.4} color="#f3e1c2" position={[5, 0, 1]} rotation-y={-Math.PI / 2} scale={[3, 6, 1]} />
+      <Lightformer form="ring" intensity={1.2} color="#ffffff" position={[0, 0, 6]} scale={2.5} />
+      <Lightformer form="rect" intensity={1.4} color="#9A5B25" position={[0, -4, 0]} rotation-x={-Math.PI / 2} scale={[10, 10, 1]} />
+    </Environment>
   );
 }
 
@@ -189,9 +233,10 @@ export default function HeroScene({ particleCount = 900 }: { particleCount?: num
       <directionalLight position={[5, 2, 3]} intensity={0.6} color="#f4f1ec" />
       <pointLight position={[2, -3, 1]} intensity={6} color="#B89352" decay={2} />
 
-      <StudioSculpture />
+      <StudioEnvironment />
+      <BuckleH />
       <ContactShadows
-        position={[1.6, -2.75, -2.5]}
+        position={[2.2, -3.4, -5]}
         scale={9}
         blur={2.6}
         far={4}

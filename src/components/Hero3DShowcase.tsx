@@ -138,7 +138,7 @@ function TiltCard({
               fill
               sizes="(min-width: 1280px) 20vw, (min-width: 768px) 30vw, 72vw"
               unoptimized={isSvg}
-              priority={index === 1}
+              priority={index < 2} // card 1 is the LCP on desktop, card 0 on phones
               className="object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
             />
             {/* Soft studio floor shadow */}
