@@ -12,7 +12,7 @@ import ProductImage from "@/components/ui/ProductImage";
 import { btnPrimary, Eyebrow, inputBase } from "@/components/ui/atoms";
 import { cart, cartCount, cartSubtotal, useCart, type CartLine } from "@/lib/client/cart";
 import { currency as currencyActions, useMoney } from "@/lib/client/currency";
-import { FREE_SHIPPING_THRESHOLD } from "@/lib/categories";
+import { useStoreSettings } from "@/components/shell/SettingsProvider";
 import { countryName, SHIPPING_COUNTRIES } from "@/lib/countries";
 import { CURRENCIES, CURRENCY_CODES, type CurrencyCode } from "@/lib/currency";
 import { paymentOptions } from "@/lib/payments/config";
@@ -56,6 +56,7 @@ export default function CheckoutFlow({
   const lines = useCart((s) => s.lines);
   const coupon = useCart((s) => s.coupon);
   const { code, rate, formatMinor } = useMoney();
+  const { freeShippingThreshold: FREE_SHIPPING_THRESHOLD } = useStoreSettings();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [email, setEmail] = useState(user?.email ?? "");
@@ -111,8 +112,9 @@ export default function CheckoutFlow({
         method,
         currency: code,
         rate,
+        freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
       }),
-    [lines, coupon, method, code, rate],
+    [lines, coupon, method, code, rate, FREE_SHIPPING_THRESHOLD],
   );
 
   const saved = addresses.find((a) => a.id === addrChoice);
@@ -310,7 +312,7 @@ export default function CheckoutFlow({
               <div className="grid gap-3">
                 {(Object.keys(SHIPPING_METHODS) as ShippingMethod[]).map((m) => {
                   const meta = SHIPPING_METHODS[m];
-                  const price = Math.round(shippingUsd(m, totals.usdSubtotal) * rate);
+                  const price = Math.round(shippingUsd(m, totals.usdSubtotal, FREE_SHIPPING_THRESHOLD) * rate);
                   return (
                     <ChoiceCard key={m} name="ship" checked={method === m} onChange={() => setMethod(m)}>
                       <span className="flex items-center gap-4">

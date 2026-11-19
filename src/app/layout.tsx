@@ -5,7 +5,7 @@ import Footer from "@/components/shell/Footer";
 import Header from "@/components/shell/Header";
 import Providers from "@/components/shell/Providers";
 import { getAllProducts } from "@/lib/catalog";
-import { getExchangeRates } from "@/lib/currency.server";
+import { getStoreSettings } from "@/lib/settings.server";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [products, rates] = await Promise.all([getAllProducts(), getExchangeRates()]);
+  const [products, settings] = await Promise.all([getAllProducts(), getStoreSettings()]);
 
   return (
     <html
@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Providers products={products} rates={rates}>
+        <Providers products={products} settings={settings}>
           <ChromeGate>
             <Header />
           </ChromeGate>

@@ -43,6 +43,7 @@ function toCard(p: Row): ProductCardData {
     sizes: asStrings(p.sizes),
     material: p.material,
     featured: p.featured,
+    heroFeatured: p.heroFeatured,
     stock: p.stock,
     rating: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null,
     reviewCount: ratings.length,

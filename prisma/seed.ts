@@ -92,10 +92,14 @@ async function seedProducts() {
       featured: p.featured ?? false,
       isActive: true,
     };
+    // Keep photos uploaded through the admin (/uploads/…) when re-seeding.
+    const existing = await prisma.product.findUnique({ where: { slug: p.slug }, select: { images: true } });
+    const existingImages = Array.isArray(existing?.images) ? (existing.images as string[]) : [];
+    const keepUploads = existingImages.some((src) => typeof src === "string" && src.startsWith("/uploads/"));
     const product = await prisma.product.upsert({
       where: { slug: p.slug },
       create: { slug: p.slug, ...data },
-      update: data,
+      update: keepUploads ? { ...data, images: existingImages } : data,
     });
     for (const v of variants) {
       await prisma.productVariant.upsert({
@@ -282,7 +286,128 @@ async function seedSettings() {
       value: { USD: 1, EUR: 0.92, GBP: 0.79, CAD: 1.37, AUD: 1.52 },
     },
   });
-  console.log("✓ store settings (currency.rates)");
+  await prisma.storeSetting.upsert({
+    where: { key: "announcement.bar" },
+    update: {},
+    create: {
+      key: "announcement.bar",
+      group: "marketing",
+      value: {
+        enabled: true,
+        text: "Complimentary standard shipping on orders over $250 · Hand-finished in small batches",
+        href: "/shop",
+      },
+    },
+  });
+  await prisma.storeSetting.upsert({
+    where: { key: "shipping.freeThreshold" },
+    update: {},
+    create: { key: "shipping.freeThreshold", group: "shipping", value: 25000 },
+  });
+  console.log("✓ store settings (currency.rates, announcement.bar, shipping.freeThreshold)");
+}
+
+const DEMO_NAMES = [
+  ["Amelia Hart", "London", "GB", "GBP"],
+  ["Lucas Moreau", "Paris", "FR", "EUR"],
+  ["Noah Bennett", "Austin", "US", "USD"],
+  ["Chloé Martin", "Lyon", "FR", "EUR"],
+  ["Oliver Grant", "Toronto", "CA", "CAD"],
+  ["Isla Thompson", "Melbourne", "AU", "AUD"],
+  ["Mason Cole", "Denver", "US", "USD"],
+  ["Sofia Rossi", "Milan", "IT", "EUR"],
+  ["Ethan Brooks", "Nashville", "US", "USD"],
+  ["Harper Lewis", "Vancouver", "CA", "CAD"],
+  ["Jack Wilson", "Sydney", "AU", "AUD"],
+  ["Ava Collins", "Manchester", "GB", "GBP"],
+] as const;
+
+/**
+ * ~60 deterministic guest orders over the last 120 days (mixed currencies and
+ * statuses) + a few support tickets, so the admin dashboard has history.
+ * Idempotent: orders are keyed by "HT-D…" numbers, tickets by subject.
+ */
+async function seedDemoActivity() {
+  const rand = mulberry32(4242);
+  const rates = { USD: 1, EUR: 0.92, GBP: 0.79, CAD: 1.37, AUD: 1.52 } as const;
+  const products = await prisma.product.findMany({ include: { variants: true }, orderBy: { sku: "asc" } });
+  if (!products.length) return;
+  let created = 0;
+
+  for (let i = 0; i < 60; i++) {
+    const orderNumber = `HT-D${String(1001 + i)}`;
+    const daysAgo = Math.floor(Math.pow(rand(), 1.35) * 120);
+    const [name, city, country, currency] = DEMO_NAMES[Math.floor(rand() * DEMO_NAMES.length)];
+    const rate = rates[currency];
+    const lineCount = rand() < 0.7 ? 1 : 2;
+    const lines = [];
+    for (let l = 0; l < lineCount; l++) {
+      const product = products[Math.floor(rand() * products.length)];
+      const variant = product.variants[Math.floor(rand() * product.variants.length)];
+      lines.push({
+        productId: product.id,
+        variantId: variant?.id,
+        name: product.name,
+        image: (product.images as string[])[0],
+        size: variant?.size,
+        color: variant?.color,
+        unitPrice: Math.round(product.price * rate),
+        quantity: rand() < 0.88 ? 1 : 2,
+      });
+    }
+    if (await prisma.order.findUnique({ where: { orderNumber } })) continue;
+
+    const subtotal = lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
+    const shipping = subtotal >= Math.round(25000 * rate) ? 0 : Math.round(1500 * rate);
+    const roll = rand();
+    const status =
+      daysAgo < 2 ? (roll < 0.5 ? "PAID" : "PROCESSING")
+      : daysAgo < 6 ? (roll < 0.6 ? "SHIPPED" : "PROCESSING")
+      : roll < 0.06 ? "CANCELLED"
+      : roll < 0.1 ? "REFUNDED"
+      : "DELIVERED";
+    const createdAt = new Date(Date.now() - daysAgo * 86_400_000 - Math.floor(rand() * 86_400_000));
+    await prisma.order.create({
+      data: {
+        orderNumber,
+        status,
+        email: `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@example.com`,
+        subtotal,
+        shipping,
+        tax: 0,
+        total: subtotal + shipping,
+        currency,
+        exchangeRate: rate,
+        shippingMethod: "STANDARD",
+        paymentProvider: rand() < 0.7 ? "STRIPE" : "PAYPAL",
+        paymentStatus: status === "REFUNDED" ? "REFUNDED" : status === "CANCELLED" ? "FAILED" : "PAID",
+        shippingAddress: { name, line1: `${10 + Math.floor(rand() * 180)} Market Street`, city, postalCode: "00000", country },
+        trackingNumber: status === "SHIPPED" || status === "DELIVERED" ? `1Z${String(Math.floor(rand() * 1e12)).padStart(12, "0")}` : null,
+        createdAt,
+        updatedAt: createdAt,
+        items: { create: lines },
+      },
+    });
+    created++;
+  }
+
+  const tickets = [
+    { subject: "Belt sizing between 34 and 36", message: "I usually wear a 34 in jeans but a 36 in suit trousers. Which Ranchero size should I order for everyday wear?", status: "OPEN", priority: "MEDIUM", name: "Noah Bennett" },
+    { subject: "Customs charges on my order", message: "My parcel to Melbourne is held at customs asking for duties — I thought duties were included?", status: "IN_PROGRESS", priority: "HIGH", name: "Isla Thompson" },
+    { subject: "Repair for a worn wallet edge", message: "My bifold is three years old and the edge paint is lifting on one side. Do you offer refinishing?", status: "OPEN", priority: "LOW", name: "Amelia Hart" },
+    { subject: "Wrong colour received", message: "I ordered the Espresso tote but received Cognac. Happy to exchange — what are the next steps?", status: "RESOLVED", priority: "URGENT", name: "Lucas Moreau" },
+  ] as const;
+  for (const t of tickets) {
+    if (await prisma.supportTicket.findFirst({ where: { subject: t.subject } })) continue;
+    await prisma.supportTicket.create({
+      data: {
+        ...t,
+        email: `${t.name.toLowerCase().replace(/[^a-z]+/g, ".")}@example.com`,
+        resolvedAt: t.status === "RESOLVED" ? new Date() : null,
+      },
+    });
+  }
+  console.log(`✓ demo activity (${created} new orders, ${tickets.length} tickets)`);
 }
 
 async function main() {
@@ -291,6 +416,7 @@ async function main() {
   await seedCoupons();
   await seedAdmin();
   await seedDemoCustomer();
+  await seedDemoActivity();
 }
 
 main()

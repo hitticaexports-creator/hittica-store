@@ -4,19 +4,22 @@ import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 /** Routes that render their own distraction-free chrome. */
-const BARE_ROUTES = ["/checkout"];
+const BARE_ROUTES = ["/checkout", "/admin"];
 
-function Gate({ children }: { children: ReactNode }) {
+function Gate({ routes, children }: { routes: string[]; children: ReactNode }) {
   const pathname = usePathname();
-  if (BARE_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`))) return null;
+  if (routes.some((r) => pathname === r || pathname.startsWith(`${r}/`))) return null;
   return <>{children}</>;
 }
 
-/** Hides the global header/footer on checkout so nothing competes with paying. */
-export default function ChromeGate({ children }: { children: ReactNode }) {
+/**
+ * Hides storefront chrome (header, footer…) on checkout and the admin portal.
+ * Pass `routes` to hide something on a different set of paths.
+ */
+export default function ChromeGate({ children, routes = BARE_ROUTES }: { children: ReactNode; routes?: string[] }) {
   return (
     <Suspense fallback={children}>
-      <Gate>{children}</Gate>
+      <Gate routes={routes}>{children}</Gate>
     </Suspense>
   );
 }

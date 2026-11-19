@@ -6,6 +6,7 @@ import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { signOut, useSession } from "next-auth/react";
 import { Check, ChevronDown, Heart, Menu, Search, ShoppingBag, User } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
+import AnnouncementBar from "@/components/shell/AnnouncementBar";
 import Magnetic from "@/components/ui/Magnetic";
 import Overlay from "@/components/ui/Overlay";
 import { CATEGORIES } from "@/lib/categories";
@@ -55,6 +56,7 @@ export default function Header() {
             : "border-b border-transparent bg-transparent"
         }`}
       >
+        <AnnouncementBar collapsed={scrolled} />
         <div className="mx-auto grid h-16 max-w-[1500px] grid-cols-[1fr_auto_1fr] items-center px-5 md:h-20 md:px-10">
           {/* Left: categories */}
           <nav aria-label="Categories" className="flex items-center">

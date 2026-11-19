@@ -15,6 +15,7 @@ export default function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const callbackUrl = safeCallback(params.get("callbackUrl"));
+  const adminOnly = params.get("reason") === "admin";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,6 +39,11 @@ export default function LoginForm() {
 
   return (
     <form onSubmit={submit} className="space-y-8">
+      {adminOnly && (
+        <p role="status" className="border-l border-brass pl-4 text-sm text-ink/80">
+          The atelier office is reserved for administrators. Sign in with an admin account to continue.
+        </p>
+      )}
       <label className="block">
         <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Email</span>
         <input

@@ -51,7 +51,10 @@ export async function getSupportData() {
     prisma.supportTicket.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
-      include: { order: { select: { orderNumber: true } } },
+      include: {
+        order: { select: { orderNumber: true } },
+        replies: { orderBy: { createdAt: "asc" }, select: { id: true, body: true, fromAdmin: true, createdAt: true } },
+      },
     }),
     prisma.order.findMany({
       where: { userId: user.id },

@@ -83,6 +83,7 @@ model User {
   reviews        Review[]
   supportTickets SupportTicket[]
   addresses      Address[]
+  ticketReplies  TicketReply[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -108,6 +109,8 @@ model Product {
   /// Array of available sizes, e.g. ["S","M","L"] or ["40","41","42"]
   sizes       Json            @default("[]")
   featured    Boolean         @default(false)
+  /// Shown in the home page 3D hero showcase
+  heroFeatured Boolean        @default(false)
   isActive    Boolean         @default(true)
 
   orderItems OrderItem[]
@@ -248,8 +251,11 @@ model SupportTicket {
   order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
   orderId String?
 
+  /// Legacy single reply (pre thread); new replies live in `replies`
   adminReply String?
   resolvedAt DateTime?
+
+  replies TicketReply[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -310,4 +316,18 @@ model NewsletterSubscriber {
   id        String   @id @default(cuid())
   email     String   @unique
   createdAt DateTime @default(now())
+}
+
+/// A message on a support ticket thread (admin replies; customers later too).
+model TicketReply {
+  id        String        @id @default(cuid())
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  ticketId  String
+  author    User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorId  String?
+  fromAdmin Boolean       @default(true)
+  body      String
+  createdAt DateTime      @default(now())
+
+  @@index([ticketId])
 }

@@ -10,7 +10,7 @@ import CouponForm from "@/components/cart/CouponForm";
 import { cart, cartCount, cartSubtotal, couponDiscount, useCart } from "@/lib/client/cart";
 import { useMoney } from "@/lib/client/currency";
 import { ui, useUI } from "@/lib/client/ui";
-import { FREE_SHIPPING_THRESHOLD } from "@/lib/categories";
+import { useStoreSettings } from "@/components/shell/SettingsProvider";
 
 export default function CartDrawer() {
   const open = useUI((s) => s.cartOpen);
@@ -18,6 +18,7 @@ export default function CartDrawer() {
   const coupon = useCart((s) => s.coupon);
 
   const { format, convert, formatMinor } = useMoney();
+  const { freeShippingThreshold: FREE_SHIPPING_THRESHOLD } = useStoreSettings();
 
   const subtotal = cartSubtotal(lines);
   // Converted per line so the bag matches checkout to the cent.

@@ -11,9 +11,10 @@ export default async function Home() {
     getBestSellers(8),
     getCategorySummaries(),
   ]);
-  const featured = all
-    .filter((p) => p.featured)
-    .sort((a, b) => b.price - a.price)
+  // Hero: pieces pinned in the admin ("3D Hero") first, topped up with featured ones.
+  const pinned = all.filter((p) => p.heroFeatured);
+  const rest = all.filter((p) => p.featured && !p.heroFeatured).sort((a, b) => b.price - a.price);
+  const featured = [...pinned, ...rest]
     .slice(0, 3)
     .map(
       (p): HeroProduct => ({

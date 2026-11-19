@@ -13,6 +13,8 @@ export interface ProductCardData {
   sizes: string[];
   material: string | null;
   featured: boolean;
+  /** Pinned to the home page 3D hero showcase */
+  heroFeatured: boolean;
   stock: number;
   rating: number | null;
   reviewCount: number;

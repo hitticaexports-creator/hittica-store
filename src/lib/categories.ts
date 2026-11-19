@@ -26,5 +26,4 @@ export const COLOR_SWATCH: Record<string, string> = {
   Tan: "#B98A5A",
 };
 
-/** Free shipping threshold in cents. */
-export const FREE_SHIPPING_THRESHOLD = 25000;
+/* The free-shipping threshold is a store setting — see `src/lib/settings.ts`. */

@@ -2,7 +2,6 @@
  * Order pricing — one pure function shared by the checkout UI (live display)
  * and the server (authoritative charge), so both always agree.
  */
-import { FREE_SHIPPING_THRESHOLD } from "@/lib/categories";
 import { convertCents, type CurrencyCode } from "@/lib/currency";
 
 export const SHIPPING_METHODS = {
@@ -56,10 +55,10 @@ export interface Totals {
   freeShipping: boolean;
 }
 
-/** USD shipping price for a method at a given USD subtotal. */
-export function shippingUsd(method: ShippingMethod, usdSubtotal: number): number {
+/** USD shipping price for a method at a given USD subtotal and free-shipping threshold (USD cents). */
+export function shippingUsd(method: ShippingMethod, usdSubtotal: number, freeShippingThreshold: number): number {
   const m = SHIPPING_METHODS[method];
-  return m.freeOverThreshold && usdSubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : m.price;
+  return m.freeOverThreshold && usdSubtotal >= freeShippingThreshold ? 0 : m.price;
 }
 
 export function computeTotals(input: {
@@ -68,8 +67,10 @@ export function computeTotals(input: {
   method: ShippingMethod;
   currency: CurrencyCode;
   rate: number;
+  /** USD cents — from store settings */
+  freeShippingThreshold: number;
 }): Totals {
-  const { lines, coupon, method, currency, rate } = input;
+  const { lines, coupon, method, currency, rate, freeShippingThreshold } = input;
   const usdSubtotal = lines.reduce((n, l) => n + l.price * l.quantity, 0);
   // Convert per unit, then multiply — so each line, and their sum, match what is displayed.
   const unitPrices = lines.map((l) => convertCents(l.price, rate));
@@ -84,7 +85,7 @@ export function computeTotals(input: {
     discount = Math.min(discount, subtotal);
   }
 
-  const shipUsd = shippingUsd(method, usdSubtotal);
+  const shipUsd = shippingUsd(method, usdSubtotal, freeShippingThreshold);
   const shipping = convertCents(shipUsd, rate);
   return {
     currency,
@@ -95,6 +96,6 @@ export function computeTotals(input: {
     shipping,
     total: subtotal - discount + shipping,
     usdSubtotal,
-    freeShipping: usdSubtotal >= FREE_SHIPPING_THRESHOLD,
+    freeShipping: usdSubtotal >= freeShippingThreshold,
   };
 }

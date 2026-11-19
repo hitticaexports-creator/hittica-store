@@ -5,7 +5,7 @@ import { randomInt } from "node:crypto";
 import { getSession } from "@/lib/auth";
 import { checkCoupon } from "@/lib/coupons";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/currency";
-import { getExchangeRates } from "@/lib/currency.server";
+import { getStoreSettings } from "@/lib/settings.server";
 import { isEmail, str } from "@/lib/http";
 import { computeTotals, isShippingMethod, type ShippingMethod, type Totals } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
@@ -142,8 +142,9 @@ export async function quoteCheckout(request: CheckoutRequest): Promise<Result<Qu
     couponId = (await prisma.coupon.findUnique({ where: { code: check.coupon.code }, select: { id: true } }))?.id ?? null;
   }
 
-  const rates = await getExchangeRates();
+  const { rates, freeShippingThreshold } = await getStoreSettings();
   const totals = computeTotals({
+    freeShippingThreshold,
     lines: rows.map((r) => ({ price: r.v.product.price, quantity: r.quantity })),
     coupon,
     method: request.method,

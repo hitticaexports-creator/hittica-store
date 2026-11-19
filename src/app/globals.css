@@ -122,3 +122,14 @@ input[type="search"]::-webkit-search-cancel-button {
 .range-thumb::-moz-range-track {
   background: transparent;
 }
+
+/* ── Print (admin invoices) ── */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: transparent;
+  }
+}

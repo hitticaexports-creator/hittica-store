@@ -3,6 +3,7 @@ import type { NextAuthOptions } from "next-auth";
 import { getServerSession } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import type { Role } from "@/generated/prisma/enums";
@@ -58,7 +59,10 @@ export const authOptions: NextAuthOptions = {
 };
 
 /** Current session (or null). Reads request cookies, so it is dynamic. */
-export function getSession() {
+export async function getSession() {
+  // next-auth reads the clock before touching cookies; mark the request boundary first
+  // so prerendering stops here instead of tripping Next's "new Date() while prerendering" check.
+  await connection();
   return getServerSession(authOptions);
 }
 
@@ -81,11 +85,19 @@ export async function requireUser(callbackUrl?: string) {
   return user;
 }
 
-/** Require an ADMIN; signed-out users go to /login, customers to /. */
+export const ADMIN_LOGIN_URL = "/login?callbackUrl=%2Fadmin&reason=admin";
+
+/** Require an ADMIN; anyone else (signed out or a customer) is sent to /login. */
 export async function requireAdmin() {
-  const user = await requireUser("/admin");
-  if (user.role !== "ADMIN") redirect("/");
+  const user = await getCurrentUser();
+  if (!user || user.role !== "ADMIN") redirect(ADMIN_LOGIN_URL);
   return user;
+}
+
+/** Route-handler guard: the admin user, or null (respond 401/403). */
+export async function adminFromRequest() {
+  const user = await getCurrentUser();
+  return user?.role === "ADMIN" ? user : null;
 }
 
 export function isAdmin(role: Role | undefined | null): boolean {

@@ -44,6 +44,14 @@ async function Support() {
                     {t.adminReply}
                   </blockquote>
                 )}
+                {t.replies.map((r) => (
+                  <blockquote key={r.id} className="mt-4 whitespace-pre-line border-l border-cognac/60 pl-4 text-sm text-ink/80">
+                    <span className="mb-1 block font-display text-[9px] uppercase tracking-[0.3em] text-cognac">
+                      {r.fromAdmin ? "Atelier reply" : "You"} · {fmt.format(r.createdAt)}
+                    </span>
+                    {r.body}
+                  </blockquote>
+                ))}
               </li>
             ))}
           </ul>
