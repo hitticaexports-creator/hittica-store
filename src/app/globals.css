@@ -1,26 +1,40 @@
 @import "tailwindcss";
 
+/* ── Hittica design tokens ── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --obsidian: #0a0a0a;
+  --bone: #f2efe9;
+  --cognac: #9a5b25;
+  --gold: #c5a059;
+  --espresso: #2b1a10;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-obsidian: var(--obsidian);
+  --color-bone: var(--bone);
+  --color-cognac: var(--cognac);
+  --color-gold: var(--gold);
+  --color-espresso: var(--espresso);
+  --color-background: var(--obsidian);
+  --color-foreground: var(--bone);
+
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-display: var(--font-syne), "Syne", var(--font-inter), sans-serif;
+  --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--obsidian);
+  color: var(--bone);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--cognac);
+  color: var(--bone);
 }
