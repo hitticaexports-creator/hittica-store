@@ -8,7 +8,7 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { catalog } from "./catalog";
+import { catalog, type CatalogColor, type CatalogProduct } from "./catalog";
 
 const prisma = new PrismaClient({
   adapter: new PrismaBetterSqlite3({
@@ -30,8 +30,52 @@ function imageFor(slug: string): string {
   );
 }
 
+const PALETTE: CatalogColor[] = ["Cognac", "Obsidian Black", "Espresso", "Tan"];
+const COLOR_CODE: Record<CatalogColor, string> = {
+  Cognac: "COG",
+  "Obsidian Black": "OBS",
+  Espresso: "ESP",
+  Tan: "TAN",
+};
+
+/** Deterministic PRNG so re-seeding yields identical stock numbers. */
+function mulberry32(seed: number) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Primary color first, then 1–2 alternates from the house palette. */
+function colorsFor(p: CatalogProduct, index: number): CatalogColor[] {
+  const rest = PALETTE.filter((c) => c !== p.color);
+  return [p.color, ...rest.slice(index % 3, (index % 3) + (index % 2 === 0 ? 2 : 1))];
+}
+
+function variantsFor(p: CatalogProduct, index: number) {
+  const rand = mulberry32(index + 101);
+  const combos = colorsFor(p, index).flatMap((color) =>
+    p.sizes.map((size) => ({ color, size })),
+  );
+  return combos.map(({ color, size }) => {
+    // ~12% sold out, otherwise 1..ceil(stock / combos * 2)
+    const soldOut = rand() < 0.12;
+    const cap = Math.max(2, Math.ceil((p.stock / combos.length) * 2));
+    return {
+      sku: `${p.sku}-${COLOR_CODE[color]}-${size.replace(/s+/g, "").toUpperCase()}`,
+      color,
+      size,
+      stock: soldOut ? 0 : 1 + Math.floor(rand() * cap),
+    };
+  });
+}
+
 async function seedProducts() {
-  for (const p of catalog) {
+  for (const [index, p] of catalog.entries()) {
+    const variants = variantsFor(p, index);
     const data = {
       name: p.name,
       description: p.description,
@@ -40,7 +84,7 @@ async function seedProducts() {
       compareAt: p.compareAt ?? null,
       currency: "USD",
       sku: p.sku,
-      stock: p.stock,
+      stock: variants.reduce((n, v) => n + v.stock, 0),
       images: [imageFor(p.slug)],
       material: p.material,
       color: p.color,
@@ -48,10 +92,20 @@ async function seedProducts() {
       featured: p.featured ?? false,
       isActive: true,
     };
-    await prisma.product.upsert({
+    const product = await prisma.product.upsert({
       where: { slug: p.slug },
       create: { slug: p.slug, ...data },
       update: data,
+    });
+    for (const v of variants) {
+      await prisma.productVariant.upsert({
+        where: { sku: v.sku },
+        create: { ...v, productId: product.id },
+        update: { ...v, productId: product.id },
+      });
+    }
+    await prisma.productVariant.deleteMany({
+      where: { productId: product.id, sku: { notIn: variants.map((v) => v.sku) } },
     });
   }
   console.log(`✓ ${catalog.length} products`);
@@ -94,10 +148,134 @@ async function seedAdmin() {
   console.log(`✓ admin user ${email}`);
 }
 
+/** Demo customer with order history + verified reviews, for the account portal. */
+async function seedDemoCustomer() {
+  const email = (process.env.SEED_CUSTOMER_EMAIL ?? "customer@hittica.com").toLowerCase();
+  const password = process.env.SEED_CUSTOMER_PASSWORD ?? "Customer@123";
+  const passwordHash = await bcrypt.hash(password, 12);
+  const user = await prisma.user.upsert({
+    where: { email },
+    create: { email, name: "Jordan Reyes", role: "CUSTOMER", passwordHash },
+    update: { passwordHash },
+  });
+
+  const address = {
+    name: "Jordan Reyes",
+    line1: "214 Canyon Road",
+    line2: "Studio 3",
+    city: "Santa Fe",
+    state: "NM",
+    postalCode: "87501",
+    country: "US",
+  };
+  if ((await prisma.address.count({ where: { userId: user.id } })) === 0) {
+    await prisma.address.create({
+      data: { ...address, userId: user.id, label: "Studio", isDefault: true },
+    });
+  }
+
+  const orders = [
+    {
+      orderNumber: "HT-100231",
+      status: "DELIVERED" as const,
+      daysAgo: 34,
+      items: [
+        { slug: "the-ranchero-belt", size: "34", qty: 1 },
+        { slug: "atelier-bifold", size: "One Size", qty: 1 },
+      ],
+      trackingNumber: "1Z999AA10123456784",
+    },
+    {
+      orderNumber: "HT-100244",
+      status: "SHIPPED" as const,
+      daysAgo: 3,
+      items: [{ slug: "desert-fisherman", size: "10", qty: 1 }],
+      trackingNumber: "1Z999AA10198765432",
+    },
+  ];
+
+  for (const o of orders) {
+    if (await prisma.order.findUnique({ where: { orderNumber: o.orderNumber } })) continue;
+    const lines = [];
+    for (const it of o.items) {
+      const product = await prisma.product.findUniqueOrThrow({
+        where: { slug: it.slug },
+        include: { variants: true },
+      });
+      const variant =
+        product.variants.find((v) => v.color === product.color && v.size === it.size) ??
+        product.variants[0];
+      lines.push({
+        productId: product.id,
+        variantId: variant?.id,
+        name: product.name,
+        image: (product.images as string[])[0],
+        size: variant?.size,
+        color: variant?.color,
+        unitPrice: product.price,
+        quantity: it.qty,
+      });
+    }
+    const subtotal = lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
+    const created = new Date(Date.now() - o.daysAgo * 86_400_000);
+    await prisma.order.create({
+      data: {
+        orderNumber: o.orderNumber,
+        status: o.status,
+        userId: user.id,
+        email,
+        subtotal,
+        shipping: 0,
+        tax: 0,
+        total: subtotal,
+        paymentProvider: "STRIPE",
+        paymentStatus: "PAID",
+        shippingAddress: address,
+        trackingNumber: o.trackingNumber,
+        createdAt: created,
+        items: { create: lines },
+      },
+    });
+  }
+
+  const reviews = [
+    {
+      slug: "the-ranchero-belt",
+      rating: 5,
+      title: "Better every week",
+      body: "Stiff for the first few days, then it settled into my waist perfectly. The edges are immaculate and the brass is already picking up a nice patina.",
+    },
+    {
+      slug: "atelier-bifold",
+      rating: 4,
+      title: "Slim and beautifully made",
+      body: "Holds everything I need without a bulge. Took a point off only because the tan shows marks early — though I'm starting to like that.",
+    },
+  ];
+  for (const r of reviews) {
+    const product = await prisma.product.findUniqueOrThrow({ where: { slug: r.slug } });
+    await prisma.review.upsert({
+      where: { productId_userId: { productId: product.id, userId: user.id } },
+      create: {
+        productId: product.id,
+        userId: user.id,
+        rating: r.rating,
+        title: r.title,
+        body: r.body,
+        isVerifiedBuyer: true,
+        isApproved: true,
+      },
+      update: {},
+    });
+  }
+  console.log(`✓ demo customer ${email} (2 orders, 2 reviews)`);
+}
+
 async function main() {
   await seedProducts();
   await seedCoupons();
   await seedAdmin();
+  await seedDemoCustomer();
 }
 
 main()

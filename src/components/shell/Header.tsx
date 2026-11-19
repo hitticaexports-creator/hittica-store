@@ -1,0 +1,285 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { signOut, useSession } from "next-auth/react";
+import { ChevronDown, Heart, Menu, Search, ShoppingBag, User } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import Magnetic from "@/components/ui/Magnetic";
+import Overlay from "@/components/ui/Overlay";
+import { CATEGORIES } from "@/lib/categories";
+import { cartCount, useCart } from "@/lib/client/cart";
+import { ui } from "@/lib/client/ui";
+import { useWishlist } from "@/lib/client/wishlist";
+
+const iconBtn =
+  "relative grid size-10 place-items-center rounded-full text-bone/80 transition-colors hover:text-gold focus-visible:text-gold";
+
+function Count({ n }: { n: number }) {
+  if (!n) return null;
+  return (
+    <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 font-display text-[9px] leading-none text-obsidian">
+      {n > 9 ? "9+" : n}
+    </span>
+  );
+}
+
+export default function Header() {
+  const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { scrollY } = useScroll();
+  const bagCount = useCart((s) => cartCount(s.lines));
+  const wishCount = useWishlist((s) => s.slugs.length);
+
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setScrolled(y > 24);
+    setHidden(y > 240 && y > prev && !menuOpen);
+  });
+
+  return (
+    <>
+      <motion.header
+        initial={false}
+        animate={{ y: hidden ? "-100%" : "0%" }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-500 ${
+          scrolled
+            ? "border-b border-bone/10 bg-obsidian/55 backdrop-blur-xl backdrop-saturate-150"
+            : "border-b border-transparent bg-transparent"
+        }`}
+      >
+        <div className="mx-auto grid h-16 max-w-[1500px] grid-cols-[1fr_auto_1fr] items-center px-5 md:h-20 md:px-10">
+          {/* Left: categories */}
+          <nav aria-label="Categories" className="flex items-center">
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open menu"
+              className={`${iconBtn} -ml-2 lg:hidden`}
+            >
+              <Menu className="size-5" strokeWidth={1.25} />
+            </button>
+            <Suspense fallback={<CategoryLinks pathname="" />}>
+              <LiveCategoryLinks />
+            </Suspense>
+          </nav>
+
+          {/* Center: logo */}
+          <Link href="/" aria-label="Hittica — home" className="justify-self-center">
+            <span className="font-serif text-3xl font-light italic tracking-tight text-bone md:text-[2.1rem]">
+              Hittica
+            </span>
+          </Link>
+
+          {/* Right: utilities */}
+          <div className="flex items-center justify-end gap-0.5 md:gap-1.5">
+            <CurrencySwitcher />
+            <Magnetic>
+              <button type="button" onClick={ui.openSearch} aria-label="Search" className={iconBtn}>
+                <Search className="size-[18px]" strokeWidth={1.25} />
+              </button>
+            </Magnetic>
+            <AccountMenu />
+            <Magnetic className="hidden sm:inline-flex">
+              <Link href="/account/wishlist" aria-label={`Wishlist, ${wishCount} items`} className={iconBtn}>
+                <Heart className="size-[18px]" strokeWidth={1.25} />
+                <Count n={wishCount} />
+              </Link>
+            </Magnetic>
+            <Magnetic>
+              <button
+                type="button"
+                onClick={ui.openCart}
+                aria-label={`Shopping bag, ${bagCount} items`}
+                className={iconBtn}
+              >
+                <ShoppingBag className="size-[18px]" strokeWidth={1.25} />
+                <Count n={bagCount} />
+              </button>
+            </Magnetic>
+          </div>
+        </div>
+      </motion.header>
+
+      {/* Mobile menu */}
+      <Overlay open={menuOpen} onClose={() => setMenuOpen(false)} label="Menu" variant="full">
+        <div className="flex min-h-full flex-col px-6 pb-10 pt-24">
+          <p className="font-display text-[10px] uppercase tracking-[0.4em] text-gold">The collection</p>
+          <ul className="mt-6 space-y-1">
+            <li>
+              <Link href="/shop" onClick={() => setMenuOpen(false)} className="block py-1.5 font-serif text-5xl italic text-bone">
+                Shop all
+              </Link>
+            </li>
+            {CATEGORIES.map((c, i) => (
+              <motion.li
+                key={c.key}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15 + i * 0.05, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <Link
+                  href={`/shop/${c.slug}`}
+                  onClick={() => setMenuOpen(false)}
+                  className="block py-1.5 font-serif text-5xl text-bone/80 transition-colors hover:text-gold"
+                >
+                  {c.long}
+                </Link>
+              </motion.li>
+            ))}
+          </ul>
+          <div className="mt-auto flex gap-6 pt-12 font-display text-[10px] uppercase tracking-[0.3em] text-bone/60">
+            <Link href="/account" onClick={() => setMenuOpen(false)}>Account</Link>
+            <Link href="/account/wishlist" onClick={() => setMenuOpen(false)}>Wishlist ({wishCount})</Link>
+          </div>
+        </div>
+      </Overlay>
+    </>
+  );
+}
+
+function LiveCategoryLinks() {
+  return <CategoryLinks pathname={usePathname()} />;
+}
+
+function CategoryLinks({ pathname }: { pathname: string }) {
+  return (
+    <ul className="hidden items-center gap-7 lg:flex">
+      {CATEGORIES.map((c) => {
+        const active = pathname === `/shop/${c.slug}`;
+        return (
+          <li key={c.key}>
+            <Link
+              href={`/shop/${c.slug}`}
+              className={`group relative font-display text-[10px] uppercase tracking-[0.3em] transition-colors hover:text-bone ${
+                active ? "text-bone" : "text-bone/60"
+              }`}
+            >
+              {c.label}
+              <span
+                className={`absolute -bottom-1.5 left-0 h-px w-full origin-left bg-gold transition-transform duration-500 ${
+                  active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+                }`}
+              />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function AccountMenu() {
+  const { data, status } = useSession();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  if (status !== "authenticated") {
+    return (
+      <Magnetic>
+        <Link href="/login" aria-label="Sign in" className={iconBtn}>
+          <User className="size-[18px]" strokeWidth={1.25} />
+        </Link>
+      </Magnetic>
+    );
+  }
+
+  const user = data.user;
+  const links = [
+    { href: "/account", label: "Overview" },
+    { href: "/account/orders", label: "Orders" },
+    { href: "/account/addresses", label: "Addresses" },
+    { href: "/account/wishlist", label: "Wishlist" },
+    { href: "/account/support", label: "Support" },
+  ];
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label="Account menu"
+        className={iconBtn}
+      >
+        <span className="grid size-7 place-items-center rounded-full border border-gold/60 font-serif text-sm italic text-gold">
+          {(user.name ?? user.email ?? "H").charAt(0).toUpperCase()}
+        </span>
+      </button>
+      {open && (
+        <motion.div
+          role="menu"
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="absolute right-0 top-12 w-60 border border-bone/10 bg-obsidian/95 p-2 backdrop-blur-xl"
+        >
+          <div className="border-b border-bone/10 px-3 pb-3 pt-2">
+            <p className="font-serif text-lg leading-tight">{user.name ?? "Welcome"}</p>
+            <p className="truncate text-[11px] text-bone/45">{user.email}</p>
+          </div>
+          <ul className="py-1">
+            {links.map((l) => (
+              <li key={l.href}>
+                <Link
+                  role="menuitem"
+                  href={l.href}
+                  onClick={() => setOpen(false)}
+                  className="block px-3 py-2 text-sm text-bone/75 transition-colors hover:bg-bone/5 hover:text-gold"
+                >
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+            {user.role === "ADMIN" && (
+              <li>
+                <Link role="menuitem" href="/admin" onClick={() => setOpen(false)} className="block px-3 py-2 text-sm text-gold hover:bg-bone/5">
+                  Admin console
+                </Link>
+              </li>
+            )}
+          </ul>
+          <button
+            role="menuitem"
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/" })}
+            className="w-full border-t border-bone/10 px-3 py-2.5 text-left font-display text-[10px] uppercase tracking-[0.3em] text-bone/50 hover:text-gold"
+          >
+            Sign out
+          </button>
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
+/** Currency slot — only USD for now; live conversion is wired in Step 4. */
+function CurrencySwitcher() {
+  return (
+    <button
+      type="button"
+      disabled
+      title="More currencies coming soon"
+      className="mr-1 hidden items-center gap-1 font-display text-[10px] uppercase tracking-[0.25em] text-bone/60 md:inline-flex"
+    >
+      USD <ChevronDown className="size-3" strokeWidth={1.25} />
+    </button>
+  );
+}

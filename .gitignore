@@ -47,3 +47,6 @@ next-env.d.ts
 /prisma/*.db
 /prisma/*.db-journal
 /*.db
+
+# local browser automation artifacts
+/.playwright-mcp

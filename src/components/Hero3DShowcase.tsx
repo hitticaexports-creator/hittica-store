@@ -114,7 +114,8 @@ function TiltCard({
       className={`[perspective:1100px] ${className}`}
     >
       <Link
-        href={`/products/${product.slug}`}
+        href={`/product/${product.slug}`}
+        data-cursor="view"
         onPointerMove={onMove}
         onPointerEnter={onEnter}
         onPointerLeave={onLeave}
