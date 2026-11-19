@@ -9,6 +9,9 @@ import { verifyPassword } from "@/lib/password";
 import { readOtpTicket } from "@/lib/otp.server";
 import type { Role } from "@/generated/prisma/enums";
 
+/** NextAuth error code returned to the client when a customer hasn't verified their email. */
+export const EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED";
+
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 30 },
   pages: { signIn: "/login" },
@@ -29,6 +32,8 @@ export const authOptions: NextAuthOptions = {
 
         const valid = await verifyPassword(password, user.passwordHash);
         if (!valid) return null;
+        // Customers must confirm their email with a one-time code before the account is active.
+        if (user.role === "CUSTOMER" && !user.emailVerified) throw new Error(EMAIL_NOT_VERIFIED);
 
         return {
           id: user.id,

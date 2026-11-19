@@ -24,7 +24,7 @@ export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [codeSent, setCodeSent] = useState<{ resendIn: number } | null>(null);
+  const [codeSent, setCodeSent] = useState<{ resendIn: number; purpose: "LOGIN" | "VERIFY"; error: string | null } | null>(null);
   const [error, setError] = useState<string | null>(
     params.get("error") === "CredentialsSignin" ? "Email or password is incorrect." : null,
   );
@@ -39,6 +39,14 @@ export default function LoginForm() {
     setBusy(true);
     setError(null);
     const res = await signIn("credentials", { email, password, redirect: false });
+    if (res?.error === "EMAIL_NOT_VERIFIED") {
+      // Correct password, but the email was never confirmed: verify it with a code now.
+      const r = await requestOtp(email.trim(), "VERIFY");
+      setBusy(false);
+      setMode("code");
+      setCodeSent({ resendIn: r.ok ? r.resendIn : (r.retryAfter ?? 0), purpose: "VERIFY", error: r.ok ? null : r.error });
+      return;
+    }
     if (!res || res.error) {
       setBusy(false);
       setError("Email or password is incorrect.");
@@ -57,7 +65,7 @@ export default function LoginForm() {
       setError(r.error);
       return;
     }
-    setCodeSent({ resendIn: r.resendIn });
+    setCodeSent({ resendIn: r.resendIn, purpose: "LOGIN", error: null });
   }
 
   const tabs = (
@@ -100,8 +108,10 @@ export default function LoginForm() {
       {mode === "code" && codeSent ? (
         <OtpCodeStep
           email={email.trim().toLowerCase()}
-          purpose="LOGIN"
+          purpose={codeSent.purpose}
           initialResendIn={codeSent.resendIn}
+          initialError={codeSent.error}
+          intro={codeSent.purpose === "VERIFY" ? "Please confirm your email to activate your account." : undefined}
           onSignedIn={done}
           onChangeEmail={() => setCodeSent(null)}
         />

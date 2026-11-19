@@ -24,9 +24,14 @@ export default function OtpCodeStep({
   email,
   purpose,
   initialResendIn = 60,
+  initialError = null,
+  intro,
   onSignedIn,
   onChangeEmail,
 }: {
+  /** Shown when the first send failed, so the user can retry with "Resend code". */
+  initialError?: string | null;
+  intro?: string;
   email: string;
   purpose: "LOGIN" | "VERIFY";
   initialResendIn?: number;
@@ -35,7 +40,7 @@ export default function OtpCodeStep({
 }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [notice, setNotice] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(initialResendIn);
   const input = useRef<HTMLInputElement>(null);
@@ -93,7 +98,14 @@ export default function OtpCodeStep({
       className="space-y-7"
     >
       <p className="text-sm leading-relaxed text-taupe">
-        We sent a 6-digit code to <span className="text-ink">{email}</span>. It expires in 10 minutes.
+        {intro ? `${intro} ` : ""}
+        {initialError ? (
+          <>We couldn&rsquo;t send a code to <span className="text-ink">{email}</span> yet.</>
+        ) : (
+          <>
+            We sent a 6-digit code to <span className="text-ink">{email}</span>. It expires in 10 minutes.
+          </>
+        )}
       </p>
       <label className="block">
         <span className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">Verification code</span>

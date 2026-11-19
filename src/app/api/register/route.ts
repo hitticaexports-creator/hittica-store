@@ -15,11 +15,14 @@ export async function POST(req: Request) {
   if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password))
     return fail("Password must be at least 8 characters and include a letter and a number.");
 
-  const exists = await prisma.user.findUnique({ where: { email }, select: { id: true } });
-  if (exists) return fail("An account with this email already exists.", 409);
+  const exists = await prisma.user.findUnique({ where: { email }, select: { id: true, emailVerified: true, role: true } });
+  if (exists && (exists.emailVerified || exists.role !== "CUSTOMER"))
+    return fail("An account with this email already exists. Sign in instead.", 409);
 
-  await prisma.user.create({
-    data: { name, email, passwordHash: await hashPassword(password), role: "CUSTOMER" },
-  });
-  return json({ ok: true }, 201);
+  // New accounts stay inactive (emailVerified = null) until the emailed code is confirmed.
+  // Re-registering an unverified email simply refreshes the pending details.
+  const data = { name, passwordHash: await hashPassword(password) };
+  if (exists) await prisma.user.update({ where: { id: exists.id }, data });
+  else await prisma.user.create({ data: { ...data, email, role: "CUSTOMER" } });
+  return json({ ok: true, verify: true }, exists ? 200 : 201);
 }

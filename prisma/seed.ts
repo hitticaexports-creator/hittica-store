@@ -159,8 +159,9 @@ async function seedDemoCustomer() {
   const passwordHash = await bcrypt.hash(password, 12);
   const user = await prisma.user.upsert({
     where: { email },
-    create: { email, name: "Jordan Reyes", role: "CUSTOMER", passwordHash },
-    update: { passwordHash },
+    // Demo account is pre-verified so its documented password login works.
+    create: { email, name: "Jordan Reyes", role: "CUSTOMER", passwordHash, emailVerified: new Date() },
+    update: { passwordHash, emailVerified: new Date() },
   });
 
   const address = {

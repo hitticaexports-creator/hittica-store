@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { signIn } from "next-auth/react";
 import { useState, type FormEvent } from "react";
 import { btnPrimary, inputBase } from "@/components/ui/atoms";
 import { safeCallback } from "@/components/auth/LoginForm";
@@ -15,7 +14,7 @@ export default function RegisterForm() {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [verifying, setVerifying] = useState<{ resendIn: number } | null>(null);
+  const [verifying, setVerifying] = useState<{ resendIn: number; error: string | null } | null>(null);
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -32,18 +31,10 @@ export default function RegisterForm() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not create account");
-      // Verify the mailbox with an emailed code; that also signs the client in.
+      // The account stays inactive until the emailed code is confirmed (no sign-in before that).
       const otp = await requestOtp(form.email.trim(), "VERIFY");
-      if (otp.ok) {
-        setBusy(false);
-        setVerifying({ resendIn: otp.resendIn });
-        return;
-      }
-      // Couldn't send a code: fall back to a password sign-in so the account is usable.
-      const login = await signIn("credentials", { email: form.email, password: form.password, redirect: false });
-      if (!login || login.error) throw new Error("Account created — please sign in.");
-      router.replace(callbackUrl);
-      router.refresh();
+      setBusy(false);
+      setVerifying(otp.ok ? { resendIn: otp.resendIn, error: null } : { resendIn: otp.retryAfter ?? 0, error: otp.error });
     } catch (err) {
       setBusy(false);
       setError(err instanceof Error ? err.message : "Could not create account");
@@ -58,6 +49,7 @@ export default function RegisterForm() {
           email={form.email.trim().toLowerCase()}
           purpose="VERIFY"
           initialResendIn={verifying.resendIn}
+          initialError={verifying.error}
           onSignedIn={() => {
             router.replace(callbackUrl);
             router.refresh();
