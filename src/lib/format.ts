@@ -1,10 +1,12 @@
-/** Format whole-cent amounts, e.g. 18500 → "$185". Safe on server and client. */
+import { formatMoney } from "@/lib/currency";
+
+/**
+ * Format minor units already in `currency`, e.g. 18500 → "$185".
+ * For catalog (USD) prices shown to shoppers, use `useMoney()` / `<Price>` so
+ * they follow the selected currency.
+ */
 export function formatPrice(cents: number, currency = "USD"): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
-  }).format(cents / 100);
+  return formatMoney(cents, currency);
 }
 
 const CATEGORY_LABEL: Record<string, string> = {

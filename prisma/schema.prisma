@@ -139,7 +139,12 @@ model Order {
   shipping Int    @default(0)
   tax      Int    @default(0)
   total    Int
+  /// ISO currency the customer paid in; all amounts on this order are in its minor units
   currency String @default("USD")
+  /// Units of `currency` per 1 USD at checkout (USD = 1)
+  exchangeRate   Float   @default(1)
+  /// "STANDARD" | "EXPRESS"
+  shippingMethod String?
 
   coupon   Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
   couponId String?

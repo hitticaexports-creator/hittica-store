@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { signOut, useSession } from "next-auth/react";
-import { ChevronDown, Heart, Menu, Search, ShoppingBag, User } from "lucide-react";
+import { Check, ChevronDown, Heart, Menu, Search, ShoppingBag, User } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import Magnetic from "@/components/ui/Magnetic";
 import Overlay from "@/components/ui/Overlay";
 import { CATEGORIES } from "@/lib/categories";
 import { cartCount, useCart } from "@/lib/client/cart";
+import { currency, useCurrencyCode } from "@/lib/client/currency";
+import { CURRENCIES, CURRENCY_CODES } from "@/lib/currency";
 import { ui } from "@/lib/client/ui";
 import { useWishlist } from "@/lib/client/wishlist";
 
@@ -133,6 +135,7 @@ export default function Header() {
               </motion.li>
             ))}
           </ul>
+          <MobileCurrency />
           <div className="mt-auto flex gap-6 pt-12 font-display text-[10px] uppercase tracking-[0.3em] text-taupe">
             <Link href="/account" onClick={() => setMenuOpen(false)}>Account</Link>
             <Link href="/account/wishlist" onClick={() => setMenuOpen(false)}>Wishlist ({wishCount})</Link>
@@ -272,16 +275,104 @@ function AccountMenu() {
   );
 }
 
-/** Currency slot — only USD for now; live conversion is wired in Step 4. */
+/** Currency picker — manual choice is persisted (localStorage + cookie) and beats auto-detection. */
 function CurrencySwitcher() {
+  const code = useCurrencyCode();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   return (
-    <button
-      type="button"
-      disabled
-      title="More currencies coming soon"
-      className="mr-1 hidden items-center gap-1 font-display text-[10px] uppercase tracking-[0.25em] text-taupe md:inline-flex"
-    >
-      USD <ChevronDown className="size-3" strokeWidth={1.25} />
-    </button>
+    <div ref={ref} className="relative mr-1 hidden md:block">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-label={`Currency: ${CURRENCIES[code].name}. Change currency`}
+        className="inline-flex h-10 items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.25em] text-taupe transition-colors hover:text-cognac"
+      >
+        <span className="font-serif text-sm normal-case tracking-normal text-ink">{CURRENCIES[code].symbol}</span>
+        {code}
+        <ChevronDown className={`size-3 transition-transform duration-300 ${open ? "rotate-180" : ""}`} strokeWidth={1.25} />
+      </button>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="absolute right-0 top-12 w-64 border border-hairline bg-cream p-2 shadow-studio"
+        >
+          <p className="border-b border-hairline px-3 pb-3 pt-2 font-display text-[9px] uppercase tracking-[0.35em] text-taupe">
+            Shop in
+          </p>
+          <ul role="listbox" aria-label="Currency" className="py-1">
+            {CURRENCY_CODES.map((c) => {
+              const active = c === code;
+              return (
+                <li key={c} role="option" aria-selected={active}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      currency.choose(c);
+                      setOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors hover:bg-stone/70 ${
+                      active ? "text-cognac" : "text-ink/80 hover:text-cognac"
+                    }`}
+                  >
+                    <span className="w-7 font-serif text-base">{CURRENCIES[c].symbol}</span>
+                    <span className="flex-1">{CURRENCIES[c].name}</span>
+                    <span className="font-display text-[9px] tracking-[0.25em] text-taupe">{c}</span>
+                    {active && <Check className="size-3.5" strokeWidth={1.5} />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="border-t border-hairline px-3 pb-1 pt-3 text-[11px] leading-relaxed text-taupe">
+            Converted from USD at our house rate. You&rsquo;ll be charged in the currency shown.
+          </p>
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
+/** Compact currency chips for the full-screen mobile menu. */
+function MobileCurrency() {
+  const code = useCurrencyCode();
+  return (
+    <div className="pt-10">
+      <p className="font-display text-[10px] uppercase tracking-[0.4em] text-taupe">Currency</p>
+      <div role="radiogroup" aria-label="Currency" className="mt-4 flex flex-wrap gap-2">
+        {CURRENCY_CODES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={c === code}
+            onClick={() => currency.choose(c)}
+            className={`border px-3 py-2 font-display text-[10px] uppercase tracking-[0.25em] transition-colors ${
+              c === code ? "border-ink bg-ink text-canvas" : "border-hairline text-taupe hover:border-cognac hover:text-cognac"
+            }`}
+          >
+            {CURRENCIES[c].symbol} {c}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

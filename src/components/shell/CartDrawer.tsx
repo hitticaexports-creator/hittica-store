@@ -2,31 +2,31 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Minus, Plus, Tag, X } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { Minus, Plus, X } from "lucide-react";
 import Overlay from "@/components/ui/Overlay";
 import ProductImage from "@/components/ui/ProductImage";
 import { btnPrimary, Eyebrow } from "@/components/ui/atoms";
-import {
-  cart,
-  cartCount,
-  cartSubtotal,
-  couponDiscount,
-  useCart,
-  type AppliedCoupon,
-} from "@/lib/client/cart";
+import CouponForm from "@/components/cart/CouponForm";
+import { cart, cartCount, cartSubtotal, couponDiscount, useCart } from "@/lib/client/cart";
+import { useMoney } from "@/lib/client/currency";
 import { ui, useUI } from "@/lib/client/ui";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/categories";
-import { formatPrice } from "@/lib/format";
 
 export default function CartDrawer() {
   const open = useUI((s) => s.cartOpen);
   const lines = useCart((s) => s.lines);
   const coupon = useCart((s) => s.coupon);
 
+  const { format, convert, formatMinor } = useMoney();
+
   const subtotal = cartSubtotal(lines);
-  const discount = couponDiscount(coupon, subtotal);
-  const total = subtotal - discount;
+  // Converted per line so the bag matches checkout to the cent.
+  const subtotalMinor = lines.reduce((n, l) => n + convert(l.price) * l.quantity, 0);
+  const discountMinor =
+    coupon?.discountType === "FIXED"
+      ? Math.min(convert(coupon.value), subtotalMinor)
+      : couponDiscount(coupon, subtotalMinor);
+  const totalMinor = subtotalMinor - discountMinor;
   const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
   const progress = Math.min(1, subtotal / FREE_SHIPPING_THRESHOLD);
 
@@ -42,7 +42,7 @@ export default function CartDrawer() {
           <p className="text-xs text-taupe" aria-live="polite">
             {remaining > 0 ? (
               <>
-                You are <span className="text-cognac">{formatPrice(remaining)}</span> from complimentary shipping
+                You are <span className="text-cognac">{format(remaining)}</span> from complimentary shipping
               </>
             ) : (
               <span className="text-cognac">Complimentary worldwide shipping unlocked</span>
@@ -134,7 +134,7 @@ export default function CartDrawer() {
                         </button>
                       </div>
                       <span className="font-display text-xs tabular-nums tracking-[0.1em]">
-                        {formatPrice(l.price * l.quantity)}
+                        {formatMinor(convert(l.price) * l.quantity)}
                       </span>
                     </div>
                   </div>
@@ -151,12 +151,12 @@ export default function CartDrawer() {
           <dl className="mt-6 space-y-2 text-sm">
             <div className="flex justify-between text-taupe">
               <dt>Subtotal</dt>
-              <dd className="tabular-nums">{formatPrice(subtotal)}</dd>
+              <dd className="tabular-nums">{formatMinor(subtotalMinor)}</dd>
             </div>
-            {discount > 0 && (
+            {discountMinor > 0 && (
               <div className="flex justify-between text-cognac">
                 <dt>Discount · {coupon?.code}</dt>
-                <dd className="tabular-nums">−{formatPrice(discount)}</dd>
+                <dd className="tabular-nums">−{formatMinor(discountMinor)}</dd>
               </div>
             )}
             <div className="flex justify-between text-taupe">
@@ -165,92 +165,14 @@ export default function CartDrawer() {
             </div>
             <div className="flex justify-between border-t border-hairline pt-3 font-serif text-2xl">
               <dt>Total</dt>
-              <dd className="tabular-nums">{formatPrice(total)}</dd>
+              <dd className="tabular-nums">{formatMinor(totalMinor)}</dd>
             </div>
           </dl>
-          <button
-            type="button"
-            className={`${btnPrimary} mt-6 w-full`}
-            disabled
-            title="Checkout arrives in Step 4"
-          >
-            Checkout — coming soon
-          </button>
+          <Link href="/checkout" onClick={ui.closeCart} className={`${btnPrimary} mt-6 w-full`}>
+            Proceed to checkout
+          </Link>
         </footer>
       )}
     </Overlay>
-  );
-}
-
-function CouponForm({ coupon, subtotal }: { coupon: AppliedCoupon | null; subtotal: number }) {
-  const [code, setCode] = useState("");
-  const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!code.trim()) return;
-    setState({ busy: true, error: null });
-    try {
-      const res = await fetch("/api/coupons/validate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, subtotal }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setState({ busy: false, error: data.error ?? "Invalid code" });
-        return;
-      }
-      cart.applyCoupon(data.coupon);
-      setCode("");
-      setState({ busy: false, error: null });
-    } catch {
-      setState({ busy: false, error: "Could not reach the server. Try again." });
-    }
-  }
-
-  if (coupon) {
-    return (
-      <div className="flex items-center justify-between border border-cognac/30 px-4 py-3 text-xs">
-        <span className="flex items-center gap-2 text-cognac">
-          <Tag className="size-3.5" strokeWidth={1.25} />
-          {coupon.code} · {coupon.description ?? "applied"}
-        </span>
-        <button type="button" onClick={() => cart.applyCoupon(null)} className="text-taupe underline underline-offset-4 hover:text-cognac">
-          Remove
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <form onSubmit={submit} noValidate>
-      <label htmlFor="coupon" className="font-display text-[10px] uppercase tracking-[0.3em] text-taupe">
-        Promo code
-      </label>
-      <div className="mt-2 flex border-b border-ink/20 focus-within:border-cognac">
-        <input
-          id="coupon"
-          value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-          placeholder="HITTICA10"
-          autoComplete="off"
-          className="flex-1 bg-transparent py-2.5 text-sm uppercase tracking-[0.15em] placeholder:text-taupe/70 focus:outline-none"
-          aria-describedby={state.error ? "coupon-error" : undefined}
-        />
-        <button
-          type="submit"
-          disabled={state.busy || !code.trim()}
-          className="font-display text-[10px] uppercase tracking-[0.3em] text-ink hover:text-cognac disabled:text-taupe/70"
-        >
-          {state.busy ? "Checking…" : "Apply"}
-        </button>
-      </div>
-      {state.error && (
-        <p id="coupon-error" role="alert" className="mt-2 text-xs text-cognac">
-          {state.error}
-        </p>
-      )}
-    </form>
   );
 }

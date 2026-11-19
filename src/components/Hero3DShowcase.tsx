@@ -14,7 +14,8 @@ import {
 } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { useSyncExternalStore, type PointerEvent } from "react";
-import { categoryLabel, formatPrice } from "@/lib/format";
+import { categoryLabel } from "@/lib/format";
+import { useMoney } from "@/lib/client/currency";
 
 /* Three.js only runs in the browser; keep it out of the server bundle. */
 const HeroScene = dynamic(() => import("./HeroScene"), { ssr: false });
@@ -69,6 +70,7 @@ function TiltCard({
   className?: string;
 }) {
   const reduce = useReducedMotion();
+  const { format: formatPrice } = useMoney();
 
   // Pointer position within the card, 0..1
   const px = useMotionValue(0.5);

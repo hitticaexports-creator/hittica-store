@@ -61,7 +61,7 @@ async function Overview() {
                   </span>
                   <StatusPill status={o.status} />
                   <span className="ml-auto flex items-center gap-3 font-display text-sm tabular-nums">
-                    {formatPrice(o.total)}
+                    {formatPrice(o.total, o.currency)}
                     <ArrowUpRight className="size-4 text-taupe group-hover:text-cognac" strokeWidth={1.25} />
                   </span>
                 </Link>

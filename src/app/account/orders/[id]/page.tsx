@@ -42,19 +42,19 @@ async function OrderDetail({ params }: { params: PageProps<"/account/orders/[id]
                   <p className="mt-1 text-xs text-taupe">
                     {[it.color, it.size !== "One Size" ? it.size : null].filter(Boolean).join(" · ")} · Qty {it.quantity}
                   </p>
-                  <p className="mt-auto font-display text-sm tabular-nums">{formatPrice(it.unitPrice * it.quantity)}</p>
+                  <p className="mt-auto font-display text-sm tabular-nums">{formatPrice(it.unitPrice * it.quantity, order.currency)}</p>
                 </div>
               </li>
             ))}
           </ul>
           <dl className="mt-6 max-w-sm space-y-2 text-sm">
-            <div className="flex justify-between text-taupe"><dt>Subtotal</dt><dd>{formatPrice(order.subtotal)}</dd></div>
+            <div className="flex justify-between text-taupe"><dt>Subtotal</dt><dd>{formatPrice(order.subtotal, order.currency)}</dd></div>
             {order.discount > 0 && (
-              <div className="flex justify-between text-cognac"><dt>Discount{order.coupon ? ` · ${order.coupon.code}` : ""}</dt><dd>−{formatPrice(order.discount)}</dd></div>
+              <div className="flex justify-between text-cognac"><dt>Discount{order.coupon ? ` · ${order.coupon.code}` : ""}</dt><dd>−{formatPrice(order.discount, order.currency)}</dd></div>
             )}
-            <div className="flex justify-between text-taupe"><dt>Shipping</dt><dd>{order.shipping ? formatPrice(order.shipping) : "Complimentary"}</dd></div>
-            {order.tax > 0 && <div className="flex justify-between text-taupe"><dt>Tax</dt><dd>{formatPrice(order.tax)}</dd></div>}
-            <div className="flex justify-between border-t border-hairline pt-3 font-serif text-2xl"><dt>Total</dt><dd>{formatPrice(order.total)}</dd></div>
+            <div className="flex justify-between text-taupe"><dt>Shipping</dt><dd>{order.shipping ? formatPrice(order.shipping, order.currency) : "Complimentary"}</dd></div>
+            {order.tax > 0 && <div className="flex justify-between text-taupe"><dt>Tax</dt><dd>{formatPrice(order.tax, order.currency)}</dd></div>}
+            <div className="flex justify-between border-t border-hairline pt-3 font-serif text-2xl"><dt>Total</dt><dd>{formatPrice(order.total, order.currency)}</dd></div>
           </dl>
         </div>
 

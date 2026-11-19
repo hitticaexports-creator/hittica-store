@@ -271,7 +271,22 @@ async function seedDemoCustomer() {
   console.log(`✓ demo customer ${email} (2 orders, 2 reviews)`);
 }
 
+/** House exchange rates (units per 1 USD). Existing values are kept so admin edits survive re-seeding. */
+async function seedSettings() {
+  await prisma.storeSetting.upsert({
+    where: { key: "currency.rates" },
+    update: {},
+    create: {
+      key: "currency.rates",
+      group: "currency",
+      value: { USD: 1, EUR: 0.92, GBP: 0.79, CAD: 1.37, AUD: 1.52 },
+    },
+  });
+  console.log("✓ store settings (currency.rates)");
+}
+
 async function main() {
+  await seedSettings();
   await seedProducts();
   await seedCoupons();
   await seedAdmin();

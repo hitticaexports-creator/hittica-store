@@ -9,7 +9,7 @@ import ProductCard from "@/components/product/ProductCard";
 import Overlay from "@/components/ui/Overlay";
 import { Swatch } from "@/components/ui/atoms";
 import { CATEGORIES, COLOR_SWATCH } from "@/lib/categories";
-import { formatPrice } from "@/lib/format";
+import { useMoney } from "@/lib/client/currency";
 import { searchProducts } from "@/lib/search";
 import type { ProductCardData } from "@/lib/types";
 
@@ -304,6 +304,7 @@ function FilterPanel({
   clear: () => void;
   activeCount: number;
 }) {
+  const { format: formatPrice } = useMoney();
   const min = f.min ?? bounds.lo;
   const max = f.max ?? bounds.hi;
   const span = Math.max(1, bounds.hi - bounds.lo);
@@ -461,6 +462,7 @@ function ActiveChips({
   fixedCategory: string | null;
   clear: () => void;
 }) {
+  const { format: formatPrice } = useMoney();
   const chips: { label: React.ReactNode; remove: () => void; key: string }[] = [];
   if (!fixedCategory)
     f.categories.forEach((c) =>

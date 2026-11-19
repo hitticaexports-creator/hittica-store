@@ -14,10 +14,13 @@
     "images:placeholders": "tsx scripts/generate-placeholders.ts"
   },
   "dependencies": {
+    "@paypal/react-paypal-js": "^10.6.1",
     "@prisma/adapter-better-sqlite3": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@stripe/react-stripe-js": "^7.1.0",
+    "@stripe/stripe-js": "^10.3.0",
     "bcryptjs": "^3.0.3",
     "framer-motion": "^14.14.0",
     "gsap": "^3.15.1",
@@ -28,6 +31,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",
+    "stripe": "^23.2.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

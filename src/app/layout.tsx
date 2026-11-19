@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter, Syne } from "next/font/google";
+import ChromeGate from "@/components/shell/ChromeGate";
 import Footer from "@/components/shell/Footer";
 import Header from "@/components/shell/Header";
 import Providers from "@/components/shell/Providers";
 import { getAllProducts } from "@/lib/catalog";
+import { getExchangeRates } from "@/lib/currency.server";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -33,7 +35,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const products = await getAllProducts();
+  const [products, rates] = await Promise.all([getAllProducts(), getExchangeRates()]);
 
   return (
     <html
@@ -47,10 +49,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Providers products={products}>
-          <Header />
+        <Providers products={products} rates={rates}>
+          <ChromeGate>
+            <Header />
+          </ChromeGate>
           {children}
-          <Footer />
+          <ChromeGate>
+            <Footer />
+          </ChromeGate>
         </Providers>
       </body>
     </html>

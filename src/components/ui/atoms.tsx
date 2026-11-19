@@ -1,25 +1,7 @@
 import { Star } from "lucide-react";
 import { COLOR_SWATCH } from "@/lib/categories";
-import { formatPrice } from "@/lib/format";
 
-export function Price({
-  price,
-  compareAt,
-  className = "",
-}: {
-  price: number;
-  compareAt?: number | null;
-  className?: string;
-}) {
-  return (
-    <span className={`inline-flex items-baseline gap-2 tabular-nums ${className}`}>
-      <span>{formatPrice(price)}</span>
-      {compareAt && compareAt > price ? (
-        <s className="text-[0.85em] text-taupe/70">{formatPrice(compareAt)}</s>
-      ) : null}
-    </span>
-  );
-}
+export { Price, Money } from "./Price";
 
 export function Stars({ rating, size = 12 }: { rating: number; size?: number }) {
   return (
