@@ -2,6 +2,7 @@ import { dollarsToCents, expireTags, withAdmin } from "@/lib/admin/api";
 import { CURRENCY_CODES, DEFAULT_RATES, type ExchangeRates } from "@/lib/currency";
 import { fail, json, readBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
+import { normalizeWhatsAppNumber } from "@/lib/b2b/whatsapp";
 import { safeInternalHref, SETTING_KEYS } from "@/lib/settings";
 
 /**
@@ -35,20 +36,34 @@ export async function PUT(req: Request) {
     }
     rates.USD = 1;
 
+    // Hittica Business WhatsApp number: omitted = leave as is; blank = clear (hides the WhatsApp action).
+    let whatsapp: string | null | undefined;
+    if (typeof body.b2bWhatsapp === "string") {
+      const raw = body.b2bWhatsapp.trim();
+      whatsapp = raw ? normalizeWhatsAppNumber(raw) : null;
+      if (raw && !whatsapp) return fail("Enter the WhatsApp number with its country code, e.g. +44 7700 900123.");
+    }
+
     const rows = [
       { key: SETTING_KEYS.announcement, group: "marketing", value: { enabled, text, href } },
       { key: SETTING_KEYS.freeShipping, group: "shipping", value: threshold },
       { key: SETTING_KEYS.rates, group: "currency", value: rates },
     ];
-    await prisma.$transaction(
-      rows.map((row) =>
+    await prisma.$transaction([
+      ...(whatsapp === null ? [prisma.storeSetting.deleteMany({ where: { key: SETTING_KEYS.b2bWhatsapp } })] : []),
+      ...(whatsapp ? [prisma.storeSetting.upsert({
+        where: { key: SETTING_KEYS.b2bWhatsapp },
+        create: { key: SETTING_KEYS.b2bWhatsapp, group: "b2b", value: whatsapp },
+        update: { value: whatsapp, group: "b2b" },
+      })] : []),
+      ...rows.map((row) =>
         prisma.storeSetting.upsert({
           where: { key: row.key },
           create: row,
           update: { value: row.value, group: row.group },
         }),
       ),
-    );
+    ]);
     expireTags("settings");
     return json({ ok: true, settings: { announcement: { enabled, text, href }, freeShippingThreshold: threshold, rates } });
   });

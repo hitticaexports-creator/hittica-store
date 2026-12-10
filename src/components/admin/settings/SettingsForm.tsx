@@ -31,6 +31,7 @@ export default function SettingsForm({ settings, updatedAt }: { settings: StoreS
   const [href, setHref] = useState(settings.announcement.href ?? "");
   const [threshold, setThreshold] = useState(centsToInput(settings.freeShippingThreshold) || "0");
   const [rates, setRates] = useState<Record<string, string>>(Object.fromEntries(FOREIGN.map((c) => [c, String(settings.rates[c])])));
+  const [whatsapp, setWhatsapp] = useState(settings.b2bWhatsapp ? `+${settings.b2bWhatsapp}` : "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [savedAt, setSavedAt] = useState(updatedAt);
@@ -41,7 +42,7 @@ export default function SettingsForm({ settings, updatedAt }: { settings: StoreS
     setMsg(null);
     const res = await adminFetch("/api/admin/settings", {
       method: "PUT",
-      body: { announcement: { enabled, text, href }, freeShippingThreshold: threshold, rates },
+      body: { announcement: { enabled, text, href }, freeShippingThreshold: threshold, rates, b2bWhatsapp: whatsapp },
     });
     setBusy(false);
     if (!res.ok) {
@@ -132,6 +133,12 @@ export default function SettingsForm({ settings, updatedAt }: { settings: StoreS
         >
           <RotateCcw className="size-3" strokeWidth={1.5} /> Reset to defaults
         </button>
+      </Block>
+
+      <Block title="B2B WhatsApp" intro="The verified Hittica Business number behind the WhatsApp action on the B2B catalogue. Leave it blank and the action stays hidden — the web quote form is always available.">
+        <Field label="Hittica Business number" hint="Include the country code, e.g. +44 7700 900123. Deployments can also set HITTICA_BUSINESS_WHATSAPP." className="max-w-sm">
+          <input inputMode="tel" autoComplete="off" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Not configured — WhatsApp hidden" className={field} />
+        </Field>
       </Block>
 
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-4 border-t border-hairline bg-canvas/90 px-4 py-4 backdrop-blur-xl sm:-mx-6 sm:px-6 md:-mx-10 md:px-10">

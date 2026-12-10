@@ -416,9 +416,53 @@ export async function getAdminSettings() {
 /** Counts for sidebar badges. */
 export async function getAdminBadges() {
   await requireAdmin();
-  const [toFulfil, openTickets] = await Promise.all([
+  const [toFulfil, openTickets, newEnquiries] = await Promise.all([
     prisma.order.count({ where: { paymentStatus: "PAID", status: { in: ["PAID", "PROCESSING"] } } }),
     prisma.supportTicket.count({ where: { status: "OPEN" } }),
+    prisma.b2BEnquiry.count({ where: { status: "NEW" } }),
   ]);
-  return { orders: toFulfil, support: openTickets };
+  return { orders: toFulfil, support: openTickets, enquiries: newEnquiries };
+}
+
+/* ───────────────────────── B2B catalogue ───────────────────────── */
+
+export async function getAdminB2BProducts(status?: string) {
+  await requireAdmin();
+  const where = status === "DRAFT" || status === "PUBLISHED" ? { status } : {};
+  const [rows, grouped] = await Promise.all([
+    prisma.b2BProduct.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      select: { id: true, reference: true, title: true, category: true, subcategory: true, image: true, status: true, publishedAt: true, createdAt: true },
+    }),
+    prisma.b2BProduct.groupBy({ by: ["status"], _count: { _all: true } }),
+  ]);
+  const counts = { DRAFT: 0, PUBLISHED: 0 };
+  for (const g of grouped) if (g.status === "DRAFT" || g.status === "PUBLISHED") counts[g.status] = g._count._all;
+  return {
+    rows: rows.map((r) => ({ ...r, publishedAt: r.publishedAt?.toISOString() ?? null, createdAt: r.createdAt.toISOString() })),
+    counts,
+    status: status === "DRAFT" || status === "PUBLISHED" ? status : null,
+  };
+}
+
+export async function getAdminB2BProduct(id: string) {
+  await requireAdmin();
+  return prisma.b2BProduct.findUnique({ where: { id } });
+}
+
+export async function getAdminB2BEnquiries(status?: string) {
+  await requireAdmin();
+  const where = status ? { status } : {};
+  const [rows, grouped] = await Promise.all([
+    prisma.b2BEnquiry.findMany({ where, orderBy: { createdAt: "desc" }, take: 200, omit: { ipHash: true } }),
+    prisma.b2BEnquiry.groupBy({ by: ["status"], _count: { _all: true } }),
+  ]);
+  const counts: Record<string, number> = {};
+  for (const g of grouped) counts[g.status] = g._count._all;
+  return {
+    rows: rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString(), updatedAt: r.updatedAt.toISOString() })),
+    counts,
+    status: status ?? null,
+  };
 }

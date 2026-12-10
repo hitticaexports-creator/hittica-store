@@ -33,4 +33,8 @@ export const STATUS_TONE: Record<string, string> = {
   MEDIUM: "border-ink/30 text-ink/80",
   HIGH: "border-cognac/50 text-cognac",
   URGENT: "border-cognac bg-cognac text-canvas",
+  DRAFT: "border-ink/20 text-taupe",
+  PUBLISHED: "border-ink bg-ink text-canvas",
+  NEW: "border-cognac/50 text-cognac",
+  QUOTED: "border-brass/70 text-ink",
 };

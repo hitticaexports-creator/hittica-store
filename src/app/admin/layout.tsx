@@ -18,7 +18,7 @@ function Count({ n }: { n: number }) {
   );
 }
 
-async function Badge({ k }: { k: "orders" | "support" }) {
+async function Badge({ k }: { k: "orders" | "support" | "enquiries" }) {
   const counts = await getAdminBadges();
   return <Count n={counts[k]} />;
 }
@@ -40,6 +40,11 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         support: (
           <Suspense fallback={null}>
             <Badge k="support" />
+          </Suspense>
+        ),
+        enquiries: (
+          <Suspense fallback={null}>
+            <Badge k="enquiries" />
           </Suspense>
         ),
       }}

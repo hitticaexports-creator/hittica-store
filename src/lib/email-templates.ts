@@ -291,3 +291,64 @@ export function orderDeliveredEmail(o: EmailOrder & { reviewUrl: (slug: string) 
     text: `Welcome home, ${who}.\n\nOrder ${o.orderNumber} has been delivered.\n\nLeave a verified review:\n${reviewable.map((i) => `- ${i.name}: ${o.reviewUrl(i.slug!)}`).join("\n")}\n\n— Hittica`,
   };
 }
+
+/* ───────────────────────── B2B quote requests ───────────────────────── */
+
+export interface QuoteEmailInput {
+  reference: string;
+  company: string;
+  contactName: string;
+  email: string;
+  country: string;
+  quantity: number;
+  requirements: string;
+  productTitle: string | null;
+  productReference: string | null;
+  adminUrl?: string;
+}
+
+const detail = (k: string, v: string | null | undefined) =>
+  v ? `<tr><td style="padding:7px 0;font-family:${SANS};font-size:12px;color:${C.taupe};width:38%;vertical-align:top;">${esc(k)}</td><td style="padding:7px 0;font-family:${SANS};font-size:13px;color:${C.ink};vertical-align:top;">${esc(v)}</td></tr>` : "";
+
+function quoteTable(q: QuoteEmailInput) {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${C.hairline};">
+    ${detail("Reference", q.reference)}
+    ${detail("Product", q.productTitle ? `${q.productTitle}${q.productReference ? ` (${q.productReference})` : ""}` : "General enquiry")}
+    ${detail("Company", q.company)}
+    ${detail("Contact", q.contactName)}
+    ${detail("Destination", q.country)}
+    ${detail("Approx. quantity", q.quantity.toLocaleString("en-US"))}
+    ${detail("Requirements", q.requirements)}
+  </table>`;
+}
+
+/** Confirmation to the buyer. */
+export function quoteReceivedEmail(q: QuoteEmailInput): RenderedEmail {
+  const body = `
+    ${eyebrow("Hittica B2B")}
+    ${heading(`Thank you, <em style="color:${C.cognac};">${esc(firstName(q.contactName) ?? "there")}.</em>`)}
+    ${para(`We have received your quote request <strong style="color:${C.ink};font-weight:600;">${esc(q.reference)}</strong>. A member of the Hittica team will review the specification and reply by email. Pricing, minimum quantities and timing are confirmed in the quote.`)}
+    ${quoteTable(q)}
+    ${rule}
+    <p style="margin:0;font-family:${SANS};font-size:12px;line-height:1.6;color:${C.taupe};">Quote the reference above in any follow-up. If you didn&rsquo;t make this request, you can ignore this email.</p>`;
+  return {
+    subject: `Hittica B2B — we received your quote request ${q.reference}`,
+    html: layout({ preheader: `Your quote request ${q.reference} has been received.`, body }),
+    text: `Thank you, ${firstName(q.contactName) ?? "there"}.\n\nWe received your quote request ${q.reference}.\nProduct: ${q.productTitle ?? "General enquiry"}\nQuantity: ${q.quantity}\nDestination: ${q.country}\n\nThe Hittica team will review it and reply by email. Pricing, minimum quantities and timing are confirmed in the quote.\n\n— Hittica`,
+  };
+}
+
+/** Internal notification for the Hittica team. */
+export function quoteTeamEmail(q: QuoteEmailInput): RenderedEmail {
+  const body = `
+    ${eyebrow("New B2B enquiry")}
+    ${heading(esc(q.company))}
+    ${quoteTable(q)}
+    ${detail("Reply to", q.email) ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${detail("Reply to", q.email)}</table>` : ""}
+    ${q.adminUrl ? button(q.adminUrl, "Open the enquiry queue") : ""}`;
+  return {
+    subject: `B2B enquiry ${q.reference} — ${q.company}`,
+    html: layout({ preheader: `${q.company} · ${q.productTitle ?? "General enquiry"} · ${q.quantity} pcs`, body }),
+    text: `New B2B enquiry ${q.reference}\n${q.company} — ${q.contactName} <${q.email}>\nProduct: ${q.productTitle ?? "General enquiry"}\nQuantity: ${q.quantity}\nDestination: ${q.country}\n\n${q.requirements}\n${q.adminUrl ?? ""}`,
+  };
+}

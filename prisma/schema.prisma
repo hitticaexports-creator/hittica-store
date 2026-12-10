@@ -356,3 +356,71 @@ model EmailOtp {
 
   @@index([email, purpose])
 }
+
+/// Wholesale / private-label listing. Deliberately separate from `Product`:
+/// no price, stock, SKU, variants or checkout — pricing is handled by quote only.
+model B2BProduct {
+  id            String   @id @default(cuid())
+  /// SHA-256 identity from the preparation tool (private dedupe key)
+  importId      String   @unique
+  /// Public reference, e.g. HT-B2B-1A2B3C4D5E6F
+  reference     String   @unique
+  /// Stable URL slug, fixed at creation
+  slug          String   @unique
+  /// B2B category slug (belts … equestrian, pet-products)
+  category      String
+  subcategory   String?
+  title         String
+  summary       String
+  description   String
+  highlights    Json     @default("[]")
+  customization Json     @default("[]")
+  /// [{ label, value }]
+  specifications Json    @default("[]")
+  /// Approved catalogue image path, e.g. /uploads/…jpg
+  image         String
+  /// "DRAFT" | "PUBLISHED"
+  status        String   @default("DRAFT")
+  publishedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  enquiries B2BEnquiry[]
+
+  @@index([status, category])
+}
+
+/// A business buyer's request for a quote (no payment, no cart).
+model B2BEnquiry {
+  id               String      @id @default(cuid())
+  /// Buyer-facing reference, e.g. HQ-7K3M9Q
+  reference        String      @unique
+  product          B2BProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productId        String?
+  /// Snapshots, so the queue still reads correctly if a listing is later removed
+  productTitle     String?
+  productReference String?
+  company          String
+  contactName      String
+  email            String
+  country          String
+  quantity         Int
+  requirements     String
+  phone            String?
+  specs            String?
+  branding         String?
+  packaging        String?
+  sampleRequired   Boolean     @default(false)
+  targetDate       String?
+  /// "NEW" | "IN_PROGRESS" | "QUOTED" | "CLOSED"
+  status           String      @default("NEW")
+  internalNote     String?
+  /// HMAC of the client IP (rate limiting only; never the raw address)
+  ipHash           String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email, createdAt])
+  @@index([ipHash, createdAt])
+}

@@ -4,12 +4,14 @@
  * `getStoreSettings()` in `settings.server.ts` and shared with the client via
  * `SettingsProvider`.
  */
+import { normalizeWhatsAppNumber } from "@/lib/b2b/whatsapp";
 import { DEFAULT_RATES, normalizeRates, type ExchangeRates } from "@/lib/currency";
 
 export const SETTING_KEYS = {
   announcement: "announcement.bar",
   freeShipping: "shipping.freeThreshold",
   rates: "currency.rates",
+  b2bWhatsapp: "b2b.whatsapp",
 } as const;
 
 export interface Announcement {
@@ -24,6 +26,8 @@ export interface StoreSettings {
   /** USD cents; standard shipping is free at or above this pre-discount bag value. */
   freeShippingThreshold: number;
   rates: ExchangeRates;
+  /** Hittica Business WhatsApp number as wa.me digits; null hides every WhatsApp action. */
+  b2bWhatsapp: string | null;
 }
 
 export const DEFAULT_ANNOUNCEMENT: Announcement = {
@@ -38,6 +42,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   announcement: DEFAULT_ANNOUNCEMENT,
   freeShippingThreshold: DEFAULT_FREE_SHIPPING_THRESHOLD,
   rates: { ...DEFAULT_RATES },
+  b2bWhatsapp: null,
 };
 
 /** Only same-site paths are allowed as announcement links. */
@@ -72,5 +77,6 @@ export function normalizeSettings(rows: { key: string; value: unknown }[]): Stor
       ? normalizeThreshold(map.get(SETTING_KEYS.freeShipping))
       : DEFAULT_FREE_SHIPPING_THRESHOLD,
     rates: normalizeRates(map.get(SETTING_KEYS.rates)),
+    b2bWhatsapp: normalizeWhatsAppNumber(map.get(SETTING_KEYS.b2bWhatsapp)),
   };
 }

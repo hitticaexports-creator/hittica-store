@@ -36,6 +36,7 @@ export default function Footer() {
             <FooterCol title="House">
               <FooterLink href="/#craft">Craftsmanship</FooterLink>
               <FooterLink href="/shop?sort=newest">New arrivals</FooterLink>
+              <FooterLink href="/b2b">B2B &amp; wholesale</FooterLink>
               <FooterLink href="/login">Sign in</FooterLink>
               <FooterLink href="/register">Create account</FooterLink>
             </FooterCol>

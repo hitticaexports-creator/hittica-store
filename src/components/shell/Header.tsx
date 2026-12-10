@@ -136,6 +136,21 @@ export default function Header() {
                 </Link>
               </motion.li>
             ))}
+            <motion.li
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 + CATEGORIES.length * 0.05, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-4 border-t border-hairline pt-4"
+            >
+              <Link
+                href="/b2b"
+                onClick={() => setMenuOpen(false)}
+                className="block py-1.5 font-serif text-5xl italic text-cognac"
+              >
+                B2B
+                <span className="ml-3 align-middle font-display text-[10px] not-italic uppercase tracking-[0.3em] text-taupe">Wholesale</span>
+              </Link>
+            </motion.li>
           </ul>
           <MobileCurrency />
           <div className="mt-auto flex gap-6 pt-12 font-display text-[10px] uppercase tracking-[0.3em] text-taupe">
@@ -154,14 +169,14 @@ function LiveCategoryLinks() {
 
 function CategoryLinks({ pathname }: { pathname: string }) {
   return (
-    <ul className="hidden items-center gap-7 lg:flex">
+    <ul className="hidden items-center gap-3 xl:gap-7 lg:flex">
       {CATEGORIES.map((c) => {
         const active = pathname === `/shop/${c.slug}`;
         return (
           <li key={c.key}>
             <Link
               href={`/shop/${c.slug}`}
-              className={`group relative font-display text-[10px] uppercase tracking-[0.3em] transition-colors hover:text-ink ${
+              className={`group relative font-display text-[10px] uppercase tracking-[0.2em] xl:tracking-[0.3em] transition-colors hover:text-ink ${
                 active ? "text-ink" : "text-taupe"
               }`}
             >
@@ -175,6 +190,21 @@ function CategoryLinks({ pathname }: { pathname: string }) {
           </li>
         );
       })}
+      <li className="border-l border-hairline pl-3 xl:pl-7">
+        <Link
+          href="/b2b"
+          className={`group relative font-display text-[10px] uppercase tracking-[0.2em] xl:tracking-[0.3em] transition-colors hover:text-cognac ${
+            pathname === "/b2b" || pathname.startsWith("/b2b/") ? "text-cognac" : "text-ink"
+          }`}
+        >
+          B2B
+          <span
+            className={`absolute -bottom-1.5 left-0 h-px w-full origin-left bg-brass transition-transform duration-500 ${
+              pathname === "/b2b" || pathname.startsWith("/b2b/") ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+            }`}
+          />
+        </Link>
+      </li>
     </ul>
   );
 }

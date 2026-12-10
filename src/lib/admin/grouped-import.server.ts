@@ -66,6 +66,9 @@ function readArchive(file: ArrayBuffer) {
       throw new Error("Use the original ZIP exported by Hittica Listing Preparation.");
     }
     const name = bytes.toString("utf8", offset + 30, offset + 30 + nameLength);
+    if (name === "b2b.json") {
+      throw new Error("This is a B2B catalogue ZIP. Import it from Admin → B2B Catalogue, not the retail product upload.");
+    }
     if (
       files.has(name) ||
       !(name === "products.json" || /^images\/p[1-9]\d*-(cover|color[1-9]\d*-(hero|photo[1-9]\d*))\.jpg$/.test(name))

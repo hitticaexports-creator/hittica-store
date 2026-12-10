@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
   ArrowUpLeft,
+  Briefcase,
+  Inbox,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
@@ -18,11 +20,13 @@ import {
 import { Suspense, useState, type ReactNode } from "react";
 import Overlay from "@/components/ui/Overlay";
 
-type Key = "dashboard" | "products" | "orders" | "support" | "coupons" | "settings";
+type Key = "dashboard" | "products" | "b2b" | "enquiries" | "orders" | "support" | "coupons" | "settings";
 
 const NAV: { key: Key; href: string; label: string; icon: LucideIcon }[] = [
   { key: "dashboard", href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { key: "products", href: "/admin/products", label: "Products", icon: Package },
+  { key: "b2b", href: "/admin/b2b", label: "B2B Catalogue", icon: Briefcase },
+  { key: "enquiries", href: "/admin/b2b/enquiries", label: "B2B Enquiries", icon: Inbox },
   { key: "orders", href: "/admin/orders", label: "Orders", icon: ReceiptText },
   { key: "support", href: "/admin/support", label: "Support", icon: LifeBuoy },
   { key: "coupons", href: "/admin/coupons", label: "Coupons", icon: TicketPercent },
@@ -32,6 +36,8 @@ const NAV: { key: Key; href: string; label: string; icon: LucideIcon }[] = [
 export type BadgeSlots = Partial<Record<Key, ReactNode>>;
 
 function isActive(href: string, pathname: string) {
+  // "B2B Catalogue" must not light up on the enquiries queue nested under /admin/b2b.
+  if (href === "/admin/b2b" && pathname.startsWith("/admin/b2b/enquiries")) return false;
   return href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
