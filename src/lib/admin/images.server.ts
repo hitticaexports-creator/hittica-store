@@ -12,7 +12,10 @@ import { slugify } from "@/lib/admin/products.server";
  * production) and are served at /uploads/<name>.
  */
 
-export const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
+// Runtime-only path. `turbopackIgnore` stops the build from tracing this folder: in production
+// it is a symlink to /var/www/hittica-data/uploads (outside the project), and Turbopack aborts
+// the build on any symlink that leaves the project once the folder holds files.
+export const UPLOAD_DIR = path.join(/* turbopackIgnore: true */ process.cwd(), "public", "uploads");
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
 export type ImageKind = "jpg" | "png" | "webp" | "gif" | "avif";

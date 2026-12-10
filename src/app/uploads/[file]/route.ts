@@ -19,7 +19,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/uploads/[file]">) {
   const match = /^[a-z0-9-]+\.(jpg|png|webp|gif|avif)$/.exec(file);
   if (!match) return new Response("Not found", { status: 404 });
   try {
-    const buf = await readFile(path.join(process.cwd(), "public", "uploads", file));
+    // turbopackIgnore: runtime-only path to the symlinked uploads folder (see lib/admin/images.server.ts).
+    const buf = await readFile(path.join(/* turbopackIgnore: true */ process.cwd(), "public", "uploads", file));
     return new Response(new Uint8Array(buf), {
       headers: {
         "Content-Type": TYPES[match[1]],
