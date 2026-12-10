@@ -5,6 +5,7 @@ Process and rollback rules: see **Deployment & Rollback Protocol** in `CLAUDE.md
 
 | Date / time (server) | Commit | Summary | DB backup (`/var/www/hittica-data/backups/`) |
 | --- | --- | --- | --- |
+| 2026-12-10 14:10 | `9879907` | B2B quote-only catalogue (`/b2b`, 8 categories), Request a quote + enquiry queue, B2B ZIP importer (drafts, explicit publish), hidden-until-configured WhatsApp action, shared supplier-name copy validator. Migration `b2b_catalogue` (additive: `B2BProduct`, `B2BEnquiry`). No listings published; WhatsApp unset. | `prod-2026-12-10-1410.db` |
 | 2026-12-10 11:35 | `90cb58f` | Bulk stock tools (set/paste with preview, IDs + SKUs kept), real colour swatches, Catalog Covers (64:85 grid), grouped ZIP v2 (exact per-size stock, swatches, cover, 640x850). Migration `catalog_covers_swatches` (additive). Health 200; braided-belt v2 ZIP previewed locally on this commit (1 ready, $349, 32 variants) - live preview left to the admin. | `prod-2026-12-10-1135.db` |
 | 2026-12-10 09:43 | `55cf047` | Grouped product ZIP import + per-colour galleries (`81fe74e`) with hotfix: build no longer traces the symlinked `public/uploads` (Turbopack aborted once live uploads existed). Live Bulk Upload previewed a grouped ZIP OK (preview only). | `prod-2026-12-10-0943.db` |
 | 2026-12-10 09:40 | `81fe74e` | **Failed at build** — migration `grouped_product_galleries` applied, then Turbopack symlink error; app not reloaded (old build kept serving). Superseded by `55cf047`. Pre-migration rollback point: | `prod-2026-12-10-0940.db` |
