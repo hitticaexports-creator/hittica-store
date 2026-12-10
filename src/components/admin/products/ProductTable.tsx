@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Star, Box } from "lucide-react";
+import { Box, Loader2, Pencil, Search, Star, Trash2 } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 import Toggle from "@/components/admin/Toggle";
-import { field, Pill, td, th } from "@/components/admin/ui";
+import { btnInk, btnLine, field, Pill, td, th } from "@/components/admin/ui";
 import ProductImage from "@/components/ui/ProductImage";
 import { CATEGORIES } from "@/lib/categories";
 import { adminFetch } from "@/lib/client/admin";
@@ -50,6 +50,12 @@ export default function ProductTable({
   const [rows, setRows] = useState(products);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [panel, setPanel] = useState<null | "edit" | "delete" | "deleteAll" | { one: string }>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const [edit, setEdit] = useState({ visibility: "", featured: "", hero: "", category: "", priceMode: "", priceValue: "" });
 
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -75,6 +81,102 @@ export default function ProductTable({
     }
     startTransition(() => router.refresh());
   }
+
+  const allVisibleSelected = visible.length > 0 && visible.every((p) => selected.has(p.id));
+  const picked = rows.filter((p) => selected.has(p.id));
+
+  function toggleAll() {
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (allVisibleSelected) visible.forEach((p) => next.delete(p.id));
+      else visible.forEach((p) => next.add(p.id));
+      return next;
+    });
+  }
+  function toggleOne(id: string) {
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function bulk(body: Record<string, unknown>, done: (data: Record<string, unknown>) => void) {
+    setBusy(true);
+    setError(null);
+    const res = await adminFetch<Record<string, unknown>>("/api/admin/products/bulk", { method: "POST", body });
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    done(res.data);
+    startTransition(() => router.refresh());
+  }
+
+  const closePanel = () => {
+    setPanel(null);
+    setTyped("");
+  };
+
+  function removeLocal(ids: string[]) {
+    const gone = new Set(ids);
+    setRows((rs) => rs.filter((r) => !gone.has(r.id)));
+    setSelected((cur) => new Set([...cur].filter((id) => !gone.has(id))));
+  }
+
+  function deleteIds(ids: string[]) {
+    bulk({ action: "delete", ids }, (d) => {
+      removeLocal(ids);
+      setNotice(`Deleted ${d.deleted} product${d.deleted === 1 ? "" : "s"}.`);
+      closePanel();
+    });
+  }
+
+  function deleteEverything() {
+    bulk({ action: "deleteAll", confirm: typed }, (d) => {
+      setRows([]);
+      setSelected(new Set());
+      setNotice(`Deleted all ${d.deleted} products.`);
+      closePanel();
+    });
+  }
+
+  function applyEdit() {
+    const changes: Record<string, unknown> = {};
+    if (edit.visibility) changes.isActive = edit.visibility === "live";
+    if (edit.featured) changes.featured = edit.featured === "yes";
+    if (edit.hero) changes.heroFeatured = edit.hero === "yes";
+    if (edit.category) changes.category = edit.category;
+    if (edit.priceMode === "set") changes.price = { mode: "set", usd: edit.priceValue };
+    if (edit.priceMode === "percent") changes.price = { mode: "percent", value: edit.priceValue };
+    const ids = [...selected];
+    bulk({ action: "update", ids, changes }, () => {
+      const pct = edit.priceMode === "percent" ? Number(edit.priceValue) : 0;
+      const usd = edit.priceMode === "set" ? Math.round(Number(edit.priceValue) * 100) : 0;
+      setRows((rs) =>
+        rs.map((r) =>
+          selected.has(r.id)
+            ? {
+                ...r,
+                ...(changes.isActive !== undefined ? { isActive: changes.isActive as boolean } : {}),
+                ...(changes.featured !== undefined ? { featured: changes.featured as boolean } : {}),
+                ...(changes.heroFeatured !== undefined ? { heroFeatured: changes.heroFeatured as boolean } : {}),
+                ...(changes.category ? { category: changes.category as string } : {}),
+                ...(pct ? { price: Math.max(100, Math.round(r.price * (1 + pct / 100))) } : {}),
+                ...(usd ? { price: usd } : {}),
+              }
+            : r,
+        ),
+      );
+      setNotice(`Updated ${ids.length} product${ids.length === 1 ? "" : "s"}.`);
+      setEdit({ visibility: "", featured: "", hero: "", category: "", priceMode: "", priceValue: "" });
+      closePanel();
+    });
+  }
+
+  const editEmpty = !edit.visibility && !edit.featured && !edit.hero && !edit.category && !(edit.priceMode && edit.priceValue.trim());
 
   const filtered = q || category || stock !== "all" || feature !== "all";
 
@@ -140,11 +242,102 @@ export default function ProductTable({
           {error}
         </p>
       )}
+      {notice && (
+        <p role="status" className="mt-3 text-sm text-ink">
+          {notice}
+        </p>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-center gap-3 border border-hairline bg-cream/60 px-4 py-3">
+        <p className="mr-2 text-xs text-taupe" aria-live="polite">
+          {selected.size ? `${selected.size} selected` : "Tick pieces to edit or delete several at once."}
+        </p>
+        <button type="button" className={btnLine} disabled={!selected.size || busy} onClick={() => setPanel("edit")}>
+          <Pencil className="size-3.5" strokeWidth={1.5} /> Edit selected
+        </button>
+        <button type="button" className={btnLine} disabled={!selected.size || busy} onClick={() => setPanel("delete")}>
+          <Trash2 className="size-3.5" strokeWidth={1.5} /> Delete selected
+        </button>
+        {selected.size > 0 && (
+          <button type="button" className="font-display text-[10px] uppercase tracking-[0.26em] text-taupe hover:text-cognac" onClick={() => setSelected(new Set())}>
+            Clear selection
+          </button>
+        )}
+        <button type="button" className="ml-auto font-display text-[10px] uppercase tracking-[0.26em] text-cognac" disabled={!rows.length || busy} onClick={() => setPanel("deleteAll")}>
+          Delete all {rows.length} products…
+        </button>
+      </div>
+
+      {panel === "edit" && (
+        <div className="mt-3 border border-hairline bg-cream p-5" role="group" aria-label="Edit selected products">
+          <p className="font-display text-[10px] uppercase tracking-[0.3em] text-cognac">Edit {selected.size} selected — leave a field as “No change” to keep it</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="block"><span className="mb-1 block text-xs text-taupe">Store visibility</span>
+              <select className={field} value={edit.visibility} onChange={(e) => setEdit({ ...edit, visibility: e.target.value })}>
+                <option value="">No change</option><option value="live">Live in store</option><option value="hidden">Hidden from store</option>
+              </select></label>
+            <label className="block"><span className="mb-1 block text-xs text-taupe">Featured</span>
+              <select className={field} value={edit.featured} onChange={(e) => setEdit({ ...edit, featured: e.target.value })}>
+                <option value="">No change</option><option value="yes">Featured</option><option value="no">Not featured</option>
+              </select></label>
+            <label className="block"><span className="mb-1 block text-xs text-taupe">3D hero</span>
+              <select className={field} value={edit.hero} onChange={(e) => setEdit({ ...edit, hero: e.target.value })}>
+                <option value="">No change</option><option value="yes">Show in hero</option><option value="no">Remove from hero</option>
+              </select></label>
+            <label className="block"><span className="mb-1 block text-xs text-taupe">Category</span>
+              <select className={field} value={edit.category} onChange={(e) => setEdit({ ...edit, category: e.target.value })}>
+                <option value="">No change</option>
+                {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+              </select></label>
+            <label className="block"><span className="mb-1 block text-xs text-taupe">Price (USD)</span>
+              <select className={field} value={edit.priceMode} onChange={(e) => setEdit({ ...edit, priceMode: e.target.value, priceValue: "" })}>
+                <option value="">No change</option><option value="set">Set every price to…</option><option value="percent">Raise / lower by %…</option>
+              </select></label>
+            {edit.priceMode && (
+              <label className="block"><span className="mb-1 block text-xs text-taupe">{edit.priceMode === "set" ? "New price, $" : "Percent, e.g. -10 or 15"}</span>
+                <input inputMode="decimal" className={field} value={edit.priceValue} onChange={(e) => setEdit({ ...edit, priceValue: e.target.value })} />
+              </label>
+            )}
+          </div>
+          <div className="mt-5 flex gap-3">
+            <button type="button" className={btnInk} disabled={busy || editEmpty} onClick={applyEdit}>
+              {busy && <Loader2 className="size-3.5 animate-spin" />} Apply to {selected.size}
+            </button>
+            <button type="button" className={btnLine} onClick={closePanel}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {panel === "delete" && (
+        <div className="mt-3 border border-cognac/40 bg-cream p-5" role="alertdialog" aria-label="Confirm delete">
+          <p className="text-sm">Permanently delete <strong>{selected.size}</strong> selected product{selected.size === 1 ? "" : "s"}? This cannot be undone. Past orders keep their details.</p>
+          <ul className="mt-2 max-h-28 overflow-y-auto text-xs text-taupe">{picked.slice(0, 50).map((p) => <li key={p.id}>{p.name}</li>)}</ul>
+          <div className="mt-4 flex gap-3">
+            <button type="button" className={btnInk} disabled={busy} onClick={() => deleteIds([...selected])}>{busy && <Loader2 className="size-3.5 animate-spin" />} Delete {selected.size}</button>
+            <button type="button" className={btnLine} onClick={closePanel}>Keep them</button>
+          </div>
+        </div>
+      )}
+
+      {panel === "deleteAll" && (
+        <div className="mt-3 border border-cognac/40 bg-cream p-5" role="alertdialog" aria-label="Confirm delete all">
+          <p className="text-sm">This permanently deletes <strong>all {rows.length} products</strong> from the store, including hidden ones. It cannot be undone. Past orders keep their details.</p>
+          <label className="mt-3 block max-w-xs"><span className="mb-1 block text-xs text-taupe">Type DELETE ALL to confirm</span>
+            <input className={field} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" /></label>
+          <div className="mt-4 flex gap-3">
+            <button type="button" className={btnInk} disabled={busy || typed !== "DELETE ALL"} onClick={deleteEverything}>{busy && <Loader2 className="size-3.5 animate-spin" />} Delete everything</button>
+            <button type="button" className={btnLine} onClick={closePanel}>Cancel</button>
+          </div>
+        </div>
+      )}
 
       <div className="mt-4 overflow-x-auto border-y border-hairline" data-lenis-prevent>
-        <table className="w-full min-w-[900px] text-sm">
+        <table className="w-full min-w-[1000px] text-sm">
           <thead className="border-b border-hairline">
             <tr>
+              <th className={`${th} w-10`}>
+                <input type="checkbox" aria-label="Select all shown pieces" checked={allVisibleSelected} onChange={toggleAll} className="size-4 accent-[var(--color-cognac)]" />
+              </th>
               <th className={th}>Piece</th>
               <th className={th}>Category</th>
               <th className={`${th} text-right`}>Price</th>
@@ -160,6 +353,7 @@ export default function ProductTable({
                 </span>
               </th>
               <th className={`${th} text-center`}>Live</th>
+              <th className={`${th} text-right`}>Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-hairline">
@@ -167,6 +361,9 @@ export default function ProductTable({
               const s = stockState(p);
               return (
                 <tr key={p.id} className={`transition-colors hover:bg-stone/30 ${p.isActive ? "" : "opacity-60"}`}>
+                  <td className={td}>
+                    <input type="checkbox" aria-label={`Select ${p.name}`} checked={selected.has(p.id)} onChange={() => toggleOne(p.id)} className="size-4 accent-[var(--color-cognac)]" />
+                  </td>
                   <td className={td}>
                     <Link href={`/admin/products/${p.id}`} className="group flex items-center gap-4">
                       <span className="relative block aspect-[4/5] w-11 shrink-0 overflow-hidden bg-stone">
@@ -209,12 +406,26 @@ export default function ProductTable({
                       <Toggle compact label={`${p.name} visible in store`} checked={p.isActive} onChange={(v) => flip(p.id, "isActive", v)} />
                     </span>
                   </td>
+                  <td className={`${td} text-right`}>
+                    {panel && typeof panel === "object" && panel.one === p.id ? (
+                      <span className="inline-flex items-center gap-2 text-xs">
+                        Delete?
+                        <button type="button" className="text-cognac underline underline-offset-4" disabled={busy} onClick={() => deleteIds([p.id])}>Yes</button>
+                        <button type="button" className="text-taupe underline underline-offset-4" onClick={closePanel}>No</button>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-3">
+                        <Link href={`/admin/products/${p.id}`} aria-label={`Edit ${p.name}`} className="text-taupe hover:text-cognac"><Pencil className="size-4" strokeWidth={1.25} /></Link>
+                        <button type="button" aria-label={`Delete ${p.name}`} className="text-taupe hover:text-cognac" onClick={() => setPanel({ one: p.id })}><Trash2 className="size-4" strokeWidth={1.25} /></button>
+                      </span>
+                    )}
+                  </td>
                 </tr>
               );
             })}
             {visible.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-16 text-center text-sm text-taupe">
+                <td colSpan={9} className="px-4 py-16 text-center text-sm text-taupe">
                   No pieces match these filters.
                 </td>
               </tr>
