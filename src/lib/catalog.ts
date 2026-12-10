@@ -12,6 +12,16 @@ import type {
 const asStrings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 
+function colorImagesFor(value: unknown, colors: string[], images: string[]) {
+  if (!value || Array.isArray(value) || typeof value !== "object") return {};
+  const grouped = value as Record<string, unknown>;
+  const allowed = new Set(images);
+  return Object.fromEntries(colors.flatMap((color) => {
+    const gallery = asStrings(grouped[color]).filter((image) => allowed.has(image));
+    return gallery.length ? [[color, gallery] as const] : [];
+  }));
+}
+
 type Row = Awaited<ReturnType<typeof queryProducts>>[number];
 
 function queryProducts(where: object = {}) {
@@ -107,7 +117,9 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailData 
   cacheTag("products", `product:${slug}`);
   const [p] = await queryProducts({ slug });
   if (!p) return null;
-  return { ...toCard(p), sku: p.sku };
+  const card = toCard(p);
+  const colorImages = colorImagesFor(p.colorImages, card.colors, card.images);
+  return { ...card, sku: p.sku, colorImages };
 }
 
 export async function getRelatedProducts(

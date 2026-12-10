@@ -43,7 +43,7 @@ const isLocalImage = (s: string) =>
   /^\/(uploads|images)\/[A-Za-z0-9._\-/]+\.(jpe?g|png|webp|avif|gif|svg)$/i.test(s) && !s.includes("..");
 
 /** Validate an admin product payload. Never trusts client totals (stock is summed here). */
-export function parseProductInput(body: Record<string, unknown>): { ok: true; data: ProductInput } | { ok: false; error: string } {
+export function parseProductInput(body: Record<string, unknown>, maxImages = 12): { ok: true; data: ProductInput } | { ok: false; error: string } {
   const name = text(body.name, 120);
   if (name.length < 2) return { ok: false, error: "Give the piece a name." };
 
@@ -68,7 +68,7 @@ export function parseProductInput(body: Record<string, unknown>): { ok: true; da
     .filter((s): s is string => typeof s === "string")
     .map((s) => s.trim())
     .filter(isLocalImage)
-    .slice(0, 12);
+    .slice(0, maxImages);
 
   const rawVariants = Array.isArray(body.variants) ? body.variants : [];
   if (rawVariants.length === 0) return { ok: false, error: "Add at least one variant (color × size)." };

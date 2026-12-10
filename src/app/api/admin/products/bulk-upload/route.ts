@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { expireTags, withAdmin } from "@/lib/admin/api";
 import { createAllocator, importRow, parseWorkbook, type RowResult } from "@/lib/admin/bulk-import.server";
+import { importGrouped, MAX_GROUPED_BYTES, parseGroupedUpload, previewGrouped } from "@/lib/admin/grouped-import.server";
 import { fail, json } from "@/lib/http";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -10,13 +11,45 @@ async function readUpload(req: Request) {
   try {
     form = await req.formData();
   } catch {
-    throw new Error("Send the workbook as multipart/form-data (field “file”).");
+    throw new Error("Send a workbook or grouped ZIP as multipart/form-data.");
   }
   const file = form.get("file");
-  if (!file || typeof file === "string") throw new Error("Choose an .xlsx file.");
-  if (!/\.xlsx$/i.test(file.name)) throw new Error("Only .xlsx files are supported (save as Excel Workbook).");
+  if (!file || typeof file === "string") throw new Error("Choose an Excel workbook or grouped ZIP.");
+  if (/\.zip$/i.test(file.name)) {
+    if (file.size > MAX_GROUPED_BYTES) throw new Error("The ZIP is larger than 20 MB. Export a smaller batch.");
+    const { rows, files, invalid, duplicates } = await parseGroupedUpload(await file.arrayBuffer());
+    return {
+      invalid,
+      duplicates,
+      rows: rows.map((row) => ({
+        preview: previewGrouped(row),
+        run: (alloc: Awaited<ReturnType<typeof createAllocator>>) => importGrouped(row, files, alloc),
+      })),
+    };
+  }
+  if (!/\.xlsx$/i.test(file.name)) throw new Error("Choose an .xlsx workbook or a grouped .zip file.");
   if (file.size > MAX_FILE_BYTES) throw new Error("The workbook is larger than 5 MB.");
-  return parseWorkbook(await file.arrayBuffer());
+  const { rows, invalid, duplicates } = await parseWorkbook(await file.arrayBuffer());
+  return {
+    invalid,
+    duplicates,
+    rows: rows.map((row) => ({
+      preview: {
+        row: row.row,
+        name: row.name,
+        category: row.category,
+        price: row.price,
+        stock: row.stock,
+        color: row.color,
+        sizes: row.sizes,
+        images: 1 + row.gallery.length,
+        isActive: row.isActive,
+        featured: row.featured,
+        heroFeatured: row.heroFeatured,
+      },
+      run: (alloc: Awaited<ReturnType<typeof createAllocator>>) => importRow(row, alloc),
+    })),
+  };
 }
 
 /**
@@ -33,24 +66,12 @@ export async function POST(req: Request) {
     try {
       parsed = await readUpload(req);
     } catch (err) {
-      return fail(err instanceof Error ? err.message : "Couldn't read the workbook.", 422);
+      return fail(err instanceof Error ? err.message : "Couldn't read the product upload.", 422);
     }
 
     if (mode === "preview") {
       return json({
-        ready: parsed.rows.map((r) => ({
-          row: r.row,
-          name: r.name,
-          category: r.category,
-          price: r.price,
-          stock: r.stock,
-          color: r.color,
-          sizes: r.sizes,
-          images: 1 + r.gallery.length,
-          isActive: r.isActive,
-          featured: r.featured,
-          heroFeatured: r.heroFeatured,
-        })),
+        ready: parsed.rows.map((entry) => entry.preview),
         invalid: parsed.invalid,
         duplicates: parsed.duplicates,
       });
@@ -75,7 +96,7 @@ export async function POST(req: Request) {
         try {
           const alloc = await createAllocator();
           for (const row of parsed.rows) {
-            const result = await importRow(row, alloc);
+            const result = await row.run(alloc);
             results.push(result);
             send({ type: "row", ...result });
           }

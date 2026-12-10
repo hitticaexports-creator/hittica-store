@@ -103,6 +103,10 @@ model Product {
   stock       Int             @default(0)
   /// Array of local image paths, e.g. ["/images/products/belt-01.jpg"]
   images      Json            @default("[]")
+  /// Ordered storefront gallery per color. Legacy products use images.
+  colorImages Json            @default("{}")
+  /// Private deduplication key for imports from Hittica Listing Preparation.
+  groupedImportId String?     @unique
   /// e.g. "Full-grain Italian calf leather"
   material    String?
   color       String?

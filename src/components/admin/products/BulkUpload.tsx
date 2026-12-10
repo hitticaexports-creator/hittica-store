@@ -56,7 +56,7 @@ function IssueList({ title, items, tone }: { title: string; items: Issue[]; tone
   );
 }
 
-/** Bulk .xlsx import: pick → validate (preview) → import (streamed progress) → summary. */
+/** Preview and import Excel workbooks or grouped product ZIPs. */
 export default function BulkUpload() {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -85,7 +85,7 @@ export default function BulkUpload() {
       if (!res.ok) throw new Error(data.error ?? `Upload failed (${res.status})`);
       setPhase({ step: "preview", preview: data });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't read the workbook.");
+      setError(err instanceof Error ? err.message : "Couldn't read the product upload.");
       setPhase({ step: "pick" });
     }
   }
@@ -139,7 +139,7 @@ export default function BulkUpload() {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={btnLine}>
-        <Upload className="size-3.5" strokeWidth={1.5} /> Bulk Upload (.xlsx)
+        <Upload className="size-3.5" strokeWidth={1.5} /> Bulk Upload
       </button>
 
       <Overlay
@@ -158,8 +158,7 @@ export default function BulkUpload() {
             <p className="font-display text-[10px] uppercase tracking-[0.35em] text-cognac">Catalogue import</p>
             <h2 className="mt-2 font-serif text-3xl">Bulk upload</h2>
             <p className="mt-2 max-w-xl text-sm text-taupe">
-              Fill the <span className="text-ink">Products_Upload</span> sheet (headers on row 2). SKUs and URL slugs are generated, images are
-              downloaded to the store, and names already in the catalogue are skipped.
+              Use the Excel template for individual rows or a grouped ZIP from Hittica Listing Preparation to import one draft per product with all its colors and photos.
             </p>
             <a href="/api/admin/products/bulk-upload/template" download className="mt-3 inline-flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.26em] text-cognac underline underline-offset-4">
               <Download className="size-3" strokeWidth={1.5} /> Download template
@@ -186,14 +185,14 @@ export default function BulkUpload() {
                   <FileSpreadsheet className="size-6 text-cognac" strokeWidth={1.25} />
                 )}
                 <span className="font-display text-[10px] uppercase tracking-[0.26em] text-ink">
-                  {phase.step === "checking" ? "Checking the workbook…" : "Choose or drop an .xlsx file"}
+                  {phase.step === "checking" ? "Checking the upload…" : "Choose or drop an Excel workbook or grouped ZIP"}
                 </span>
-                <span className="text-xs text-taupe">Up to 500 products · 5 MB · nothing is created until you confirm</span>
+                <span className="text-xs text-taupe">Excel up to 500 rows / 5 MB. Grouped ZIP up to 5 products / 20 MB. Preview before importing.</span>
               </button>
               <input
                 ref={input}
                 type="file"
-                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                accept=".xlsx,.zip,application/zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 hidden
                 onChange={(e) => {
                   const f = e.target.files?.[0];

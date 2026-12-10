@@ -7,7 +7,7 @@ import Details from "@/components/product/Details";
 import ProductCard from "@/components/product/ProductCard";
 import ReviewForm from "@/components/product/ReviewForm";
 import VariantPicker from "@/components/product/VariantPicker";
-import ZoomGallery from "@/components/product/ZoomGallery";
+import { ProductColorGallery, ProductColorProvider } from "@/components/product/ProductColorGallery";
 import { Eyebrow, Price, Stars } from "@/components/ui/atoms";
 import {
   getProductBySlug,
@@ -68,8 +68,9 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
           </ol>
         </nav>
 
+        <ProductColorProvider key={product.id} initialColor={product.colors[0] ?? ""} images={product.images} colorImages={product.colorImages}>
         <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
-          <ZoomGallery images={product.images} name={product.name} />
+          <ProductColorGallery name={product.name} />
 
           <div className="lg:sticky lg:top-28 lg:self-start">
             <Eyebrow>{cat?.long}</Eyebrow>
@@ -97,6 +98,7 @@ async function ProductContent({ params }: { params: PageProps<"/product/[slug]">
             <p className="mt-6 font-display text-[10px] uppercase tracking-[0.3em] text-taupe/70">SKU {product.sku}</p>
           </div>
         </div>
+        </ProductColorProvider>
       </div>
 
       {/* Reviews */}

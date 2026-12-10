@@ -34,6 +34,7 @@ export interface VariantData {
 
 export interface ProductDetailData extends ProductCardData {
   sku: string;
+  colorImages: Record<string, string[]>;
 }
 
 export interface ReviewData {

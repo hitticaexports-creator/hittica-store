@@ -4,6 +4,7 @@ import { Heart, Minus, Plus, Ruler } from "lucide-react";
 import { useMemo, useState } from "react";
 import { btnGhost, btnPrimary, Swatch } from "@/components/ui/atoms";
 import SizeGuide, { hasSizeGuide } from "@/components/product/SizeGuide";
+import { useProductColor } from "@/components/product/ProductColorGallery";
 import { cart } from "@/lib/client/cart";
 import { ui } from "@/lib/client/ui";
 import { useWishlist, wishlist } from "@/lib/client/wishlist";
@@ -25,13 +26,16 @@ export default function VariantPicker({
   product: ProductCardData;
   onAdded?: () => void;
 }) {
-  const [color, setColor] = useState(product.colors[0] ?? "");
+  const [localColor, setLocalColor] = useState(product.colors[0] ?? "");
+  const selection = useProductColor();
+  const color = selection?.color ?? localColor;
   const sizes = useMemo(
-    () => [...new Set(product.variants.map((v) => v.size))].sort(sortSizes),
-    [product.variants],
+    () => [...new Set(product.variants.filter((v) => v.color === color).map((v) => v.size))].sort(sortSizes),
+    [color, product.variants],
   );
   const oneSize = sizes.length === 1;
-  const [size, setSize] = useState<string | null>(oneSize ? sizes[0] : null);
+  const [selectedSize, setSize] = useState<string | null>(null);
+  const size = oneSize ? sizes[0] : selectedSize;
   const [qty, setQty] = useState(1);
   const [guideOpen, setGuideOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +68,7 @@ export default function VariantPicker({
         productId: product.id,
         slug: product.slug,
         name: product.name,
-        image: product.images[0] ?? "",
+        image: selection?.images[0] ?? product.images[0] ?? "",
         color: variant.color,
         size: variant.size,
         price: product.price,
@@ -92,7 +96,9 @@ export default function VariantPicker({
                 key={c}
                 type="button"
                 onClick={() => {
-                  setColor(c);
+                  if (selection) selection.setColor(c);
+                  else setLocalColor(c);
+                  if (!product.variants.some((v) => v.color === c && v.size === selectedSize)) setSize(null);
                   setQty(1);
                   setError(null);
                 }}

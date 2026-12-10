@@ -9,13 +9,13 @@ export async function PUT(req: Request, ctx: RouteContext<"/api/admin/products/[
     const { id } = await ctx.params;
     const existing = await prisma.product.findUnique({
       where: { id },
-      select: { slug: true, variants: { select: { id: true } } },
+      select: { slug: true, color: true, groupedImportId: true, variants: { select: { id: true } } },
     });
     if (!existing) return fail("Product not found.", 404);
 
     const body = await readBody(req);
     if (!body) return fail("Invalid request");
-    const parsed = parseProductInput(body);
+    const parsed = parseProductInput(body, existing.groupedImportId ? 240 : 12);
     if (!parsed.ok) return fail(parsed.error, 422);
     const { variants, ...p } = parsed.data;
 
@@ -41,7 +41,11 @@ export async function PUT(req: Request, ctx: RouteContext<"/api/admin/products/[
             data: added.map((v) => ({ productId: id, color: v.color, size: v.size, sku: v.sku, stock: v.stock })),
           });
         }
-        await tx.product.update({ where: { id }, data: { ...p, ...productRollup(variants) } });
+        // Keep the product's default color (card photo + first color shown) unless it was removed;
+        // the editor lists variants alphabetically, so "first variant" would silently change it.
+        const rollup = productRollup(variants);
+        if (existing.color && variants.some((v) => v.color === existing.color)) rollup.color = existing.color;
+        await tx.product.update({ where: { id }, data: { ...p, ...rollup } });
       });
     } catch (err) {
       if (isPrismaUnique(err)) return fail("That slug or a SKU is already in use by another product.", 409);
