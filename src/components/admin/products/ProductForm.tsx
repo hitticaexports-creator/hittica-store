@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink, Loader2, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import CatalogCoverPicker from "@/components/admin/products/CatalogCoverPicker";
 import ImageUploader from "@/components/admin/products/ImageUploader";
 import VariantManager, { newKey, type VariantRow } from "@/components/admin/products/VariantManager";
 import Toggle from "@/components/admin/Toggle";
@@ -33,6 +34,9 @@ const EMPTY: AdminProductForm = {
   compareAt: null,
   material: "",
   images: [],
+  coverImage: null,
+  colorSwatches: {},
+  defaultColor: null,
   featured: false,
   heroFeatured: false,
   isActive: true,
@@ -65,6 +69,8 @@ export default function ProductForm({ product }: { product?: AdminProductForm })
   const [material, setMaterial] = useState(initial.material);
   const [description, setDescription] = useState(initial.description);
   const [images, setImages] = useState(initial.images);
+  const [coverImage, setCoverImage] = useState<string | null>(initial.coverImage);
+  const [colorSwatches, setColorSwatches] = useState<Record<string, string>>(initial.colorSwatches);
   const [featured, setFeatured] = useState(initial.featured);
   const [heroFeatured, setHeroFeatured] = useState(initial.heroFeatured);
   const [isActive, setIsActive] = useState(initial.isActive);
@@ -90,6 +96,8 @@ export default function ProductForm({ product }: { product?: AdminProductForm })
       material,
       description,
       images,
+      coverImage,
+      colorSwatches,
       featured,
       heroFeatured,
       isActive,
@@ -191,12 +199,24 @@ export default function ProductForm({ product }: { product?: AdminProductForm })
           </div>
         </Section>
 
-        <Section title="Photography" hint="The first image is the cover on cards and the hero. Uploads are saved to /public/uploads/.">
+        <Section title="Catalog Cover" hint="The 640 × 850 image used for this product in the category grid.">
+          <CatalogCoverPicker value={coverImage} images={images} onChange={setCoverImage} />
+        </Section>
+
+        <Section title="Photography" hint="Product photos (color galleries on the product page). Without a Catalog Cover the first photo is used in the grid. Uploads are saved to /public/uploads/.">
           <ImageUploader images={images} onChange={setImages} />
         </Section>
 
         <Section title="Variants & stock" hint="Each color × size has its own SKU and live stock count; SKUs fill in from the base SKU as you pick colors and sizes. Product stock is their sum.">
-          <VariantManager rows={variants} onChange={setVariants} baseSku={sku} category={category} />
+          <VariantManager
+            rows={variants}
+            onChange={setVariants}
+            baseSku={sku}
+            category={category}
+            swatches={colorSwatches}
+            onSwatchesChange={setColorSwatches}
+            defaultColor={initial.defaultColor}
+          />
         </Section>
       </div>
 

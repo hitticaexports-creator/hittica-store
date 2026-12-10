@@ -1,6 +1,7 @@
 import "server-only";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { cleanSwatches } from "@/lib/swatch";
 import { CATEGORIES } from "@/lib/categories";
 import { LOW_STOCK, ORDER_STATUSES, TICKET_STATUSES, type OrderStatusKey, type TicketStatusKey } from "@/lib/admin/constants";
 import { normalizeSettings, SETTING_KEYS } from "@/lib/settings";
@@ -219,6 +220,12 @@ export interface AdminProductForm {
   compareAt: number | null;
   material: string;
   images: string[];
+  /** Catalog Cover for grids (null → first image) */
+  coverImage: string | null;
+  /** Approved swatch hex per color */
+  colorSwatches: Record<string, string>;
+  /** Default color (card photo + first color shown) */
+  defaultColor: string | null;
   featured: boolean;
   heroFeatured: boolean;
   isActive: boolean;
@@ -244,6 +251,9 @@ export async function getAdminProduct(id: string): Promise<AdminProductForm | nu
     compareAt: p.compareAt,
     material: p.material ?? "",
     images: asStrings(p.images),
+    coverImage: p.coverImage,
+    colorSwatches: cleanSwatches(p.colorSwatches, [...new Set(p.variants.map((v) => v.color))]),
+    defaultColor: p.color,
     featured: p.featured,
     heroFeatured: p.heroFeatured,
     isActive: p.isActive,

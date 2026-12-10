@@ -23,10 +23,13 @@ export function Swatch({
   color,
   size = 12,
   selected = false,
+  hex,
 }: {
   color: string;
   size?: number;
   selected?: boolean;
+  /** Approved product swatch; falls back to the house palette */
+  hex?: string;
 }) {
   return (
     <span
@@ -34,7 +37,7 @@ export function Swatch({
       className={`inline-block rounded-full ring-offset-2 ring-offset-canvas ${
         selected ? "ring-1 ring-cognac" : "ring-1 ring-ink/20"
       }`}
-      style={{ width: size, height: size, background: COLOR_SWATCH[color] ?? "#777" }}
+      style={{ width: size, height: size, background: hex ?? COLOR_SWATCH[color] ?? "#777" }}
     />
   );
 }

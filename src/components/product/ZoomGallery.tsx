@@ -35,11 +35,11 @@ export default function ZoomGallery({ images, name }: { images: string[]; name: 
                 onClick={() => setActive(i)}
                 aria-label={`Show image ${i + 1}`}
                 aria-current={i === active}
-                className={`relative block aspect-[4/5] w-16 overflow-hidden border transition-colors md:w-20 ${
+                className={`relative block aspect-[64/85] w-16 overflow-hidden border transition-colors md:w-20 ${
                   i === active ? "border-cognac" : "border-hairline opacity-60 hover:opacity-100"
                 }`}
               >
-                <ProductImage src={src} alt="" fill sizes="80px" className="object-cover" />
+                <ProductImage src={src} alt="" fill sizes="80px" className="object-contain" />
               </button>
             </li>
           ))}
@@ -56,7 +56,7 @@ export default function ZoomGallery({ images, name }: { images: string[]; name: 
           onPointerEnter={(e) => e.pointerType === "mouse" && setZoomed(true)}
           onPointerLeave={() => setZoomed(false)}
           onPointerMove={track}
-          className="relative block aspect-[4/5] w-full overflow-hidden bg-stone"
+          className="relative block aspect-[64/85] w-full overflow-hidden bg-stone"
         >
           <AnimatePresence mode="wait">
             <motion.div
@@ -73,7 +73,7 @@ export default function ZoomGallery({ images, name }: { images: string[]; name: 
                 fill
                 priority
                 sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover transition-transform duration-300 ease-out"
+                className="object-contain transition-transform duration-300 ease-out"
                 style={{
                   transformOrigin: `${origin.x}% ${origin.y}%`,
                   transform: zoomed ? `scale(${ZOOM})` : "scale(1)",
@@ -136,9 +136,9 @@ function Lightbox({ images, start, name }: { images: string[]; start: number; na
                 setZoom(false);
               }}
               aria-label={`Image ${n + 1}`}
-              className={`relative aspect-[4/5] w-14 overflow-hidden border ${n === i ? "border-cognac" : "border-hairline"}`}
+              className={`relative aspect-[64/85] w-14 overflow-hidden border ${n === i ? "border-cognac" : "border-hairline"}`}
             >
-              <ProductImage src={src} alt="" fill sizes="56px" className="object-cover" />
+              <ProductImage src={src} alt="" fill sizes="56px" className="object-contain" />
             </button>
           ))}
         </div>

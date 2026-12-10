@@ -65,7 +65,7 @@ export default function ProductCard({
       transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: (index % 4) * 0.08 }}
       className="group relative"
     >
-      <div className="relative aspect-[4/5] overflow-hidden bg-stone shadow-[0_24px_48px_-36px_rgb(26_24_23/0.5)]">
+      <div className="relative aspect-[64/85] overflow-hidden bg-stone shadow-[0_24px_48px_-36px_rgb(26_24_23/0.5)]">
         <Link
           href={href}
           data-cursor="view"
@@ -73,7 +73,7 @@ export default function ProductCard({
           aria-label={product.name}
         >
           <ProductImage
-            src={product.images[0] ?? ""}
+            src={product.coverImage ?? product.images[0] ?? ""}
             alt={product.name}
             fill
             sizes={sizes}
@@ -211,7 +211,7 @@ export default function ProductCard({
               aria-pressed={c === color}
               className="p-0.5"
             >
-              <Swatch color={c} selected={c === color} />
+              <Swatch color={c} hex={product.colorSwatches[c]} selected={c === color} />
             </button>
           ))}
           <span className="ml-1 text-[11px] text-taupe">{color}</span>

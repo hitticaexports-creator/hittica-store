@@ -105,6 +105,10 @@ model Product {
   images      Json            @default("[]")
   /// Ordered storefront gallery per color. Legacy products use images.
   colorImages Json            @default("{}")
+  /// Approved swatch per color, e.g. {"Saddle Tan":"#A36A3A"}; shared by all sizes of that color.
+  colorSwatches Json          @default("{}")
+  /// Catalog Cover (640 × 850) shown in the category grid; falls back to the first image.
+  coverImage  String?
   /// Private deduplication key for imports from Hittica Listing Preparation.
   groupedImportId String?     @unique
   /// e.g. "Full-grain Italian calf leather"

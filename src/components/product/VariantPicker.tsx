@@ -107,7 +107,7 @@ export default function VariantPicker({
                   c === color ? "border-cognac text-ink" : "border-ink/20 text-taupe hover:border-ink/50"
                 } ${out ? "opacity-40" : ""}`}
               >
-                <Swatch color={c} size={14} selected={c === color} />
+                <Swatch color={c} hex={product.colorSwatches[c]} size={14} selected={c === color} />
                 {c}
               </button>
             );

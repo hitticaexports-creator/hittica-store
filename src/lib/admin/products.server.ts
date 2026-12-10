@@ -1,6 +1,7 @@
 import "server-only";
 import { CATEGORIES } from "@/lib/categories";
 import { dollarsToCents } from "@/lib/admin/api";
+import { cleanSwatches } from "@/lib/swatch";
 import type { ProductCategory } from "@/generated/prisma/enums";
 
 export interface VariantInput {
@@ -21,6 +22,10 @@ export interface ProductInput {
   compareAt: number | null;
   material: string | null;
   images: string[];
+  /** Catalog Cover (local image path) or null */
+  coverImage: string | null;
+  /** Approved swatch hex per color (only colors that have variants) */
+  colorSwatches: Record<string, string>;
   featured: boolean;
   heroFeatured: boolean;
   isActive: boolean;
@@ -107,6 +112,8 @@ export function parseProductInput(body: Record<string, unknown>, maxImages = 12)
       compareAt,
       material: text(body.material, 120) || null,
       images,
+      coverImage: typeof body.coverImage === "string" && isLocalImage(body.coverImage.trim()) ? body.coverImage.trim() : null,
+      colorSwatches: cleanSwatches(body.colorSwatches, [...new Set(variants.map((v) => v.color))]),
       featured: body.featured === true,
       heroFeatured: body.heroFeatured === true,
       isActive: body.isActive !== false,

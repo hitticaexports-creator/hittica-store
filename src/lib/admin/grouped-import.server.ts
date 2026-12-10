@@ -1,15 +1,40 @@
 import "server-only";
-import { createAllocator, splitStock, type RowIssue, type RowResult } from "@/lib/admin/bulk-import.server";
+import { colorCode, createAllocator, splitStock, type RowIssue, type RowResult } from "@/lib/admin/bulk-import.server";
 import { deleteUploads, saveImage, sniffImage } from "@/lib/admin/images.server";
 import { CATEGORIES } from "@/lib/categories";
 import { prisma } from "@/lib/prisma";
+import { normalizeHex } from "@/lib/swatch";
 import type { ProductCategory } from "@/generated/prisma/enums";
 
 export const MAX_GROUPED_BYTES = 20 * 1024 * 1024;
 const MAX_PRODUCTS = 5;
 const MAX_PHOTOS = 12;
 
-type ImportColor = { name: string; sizes: string[]; stock: number; photos: string[] };
+/** v2 exports store exact stock per size; v1 stores a color total that is split across sizes. */
+type ImportColor = { name: string; sizes: string[]; stock: number; perSize: number[] | null; photos: string[]; swatch: string | null };
+
+/** Catalog Covers and gallery photos from v2 exports are exactly this size. */
+export const EXPORT_W = 640;
+export const EXPORT_H = 850;
+
+/** Width/height from a baseline or progressive JPEG's SOF marker; null if unreadable. */
+export function jpegSize(buf: Buffer): { w: number; h: number } | null {
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) return null;
+    const marker = buf[i + 1];
+    if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      i += 2;
+      continue;
+    }
+    const len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + len;
+  }
+  return null;
+}
 type GroupedProduct = {
   row: number;
   importId: string;
@@ -20,6 +45,8 @@ type GroupedProduct = {
   description: string;
   material: string | null;
   colors: ImportColor[];
+  /** ZIP path of the approved Catalog Cover (v2) */
+  cover: string | null;
 };
 
 /** The preparation tool writes uncompressed entries with a size in each local ZIP header. */
@@ -41,7 +68,7 @@ function readArchive(file: ArrayBuffer) {
     const name = bytes.toString("utf8", offset + 30, offset + 30 + nameLength);
     if (
       files.has(name) ||
-      !(name === "products.json" || /^images\/p[1-9]\d*-color[1-9]\d*-(hero|photo[1-9]\d*)\.jpg$/.test(name))
+      !(name === "products.json" || /^images\/p[1-9]\d*-(cover|color[1-9]\d*-(hero|photo[1-9]\d*))\.jpg$/.test(name))
     ) {
       throw new Error("The ZIP contains an unexpected or duplicate filename.");
     }
@@ -74,7 +101,23 @@ function integer(value: unknown, max: number, field: string, min = 0) {
   return value;
 }
 
-function readProduct(value: unknown, row: number, files: Map<string, Buffer>): GroupedProduct {
+function exportImage(files: Map<string, Buffer>, path: unknown, label: string, version: number, taken: Set<string>) {
+  if (typeof path !== "string" || taken.has(path)) throw new Error(`Invalid or shared photo for ${label}.`);
+  const image = files.get(path);
+  if (!image || image.length > 8 * 1024 * 1024 || sniffImage(image) !== "jpg") {
+    throw new Error(`A JPEG photo for ${label} is missing, too large, or invalid.`);
+  }
+  if (version >= 2) {
+    const size = jpegSize(image);
+    if (!size || size.w !== EXPORT_W || size.h !== EXPORT_H) {
+      throw new Error(`${label}: photos must be exactly ${EXPORT_W} × ${EXPORT_H} px${size ? ` (got ${size.w} × ${size.h})` : ""}.`);
+    }
+  }
+  taken.add(path);
+  return path;
+}
+
+function readProduct(value: unknown, row: number, files: Map<string, Buffer>, version: number): GroupedProduct {
   object(value);
   const name = checkedText(value.name, 120, "Product name", 2);
   if (value.currency !== "USD" || value.status !== "DRAFT" || value.brand !== "Hittica") {
@@ -103,28 +146,45 @@ function readProduct(value: unknown, row: number, files: Map<string, Buffer>): G
     const colorKey = name.toLowerCase();
     if (colorNames.has(colorKey)) throw new Error(`Repeated color ${name}.`);
     colorNames.add(colorKey);
-    if (!Array.isArray(entry.sizes) || entry.sizes.length > 30) throw new Error(`Invalid sizes for ${name}.`);
-    const sizes = [...new Set(entry.sizes.map((size) => checkedText(size, 20, "Size")))];
-    if (!sizes.length) sizes.push("One Size");
-    const stock = integer(entry.stockQty, 100_000, "Stock quantity");
+    let sizes: string[];
+    let perSize: number[] | null = null;
+    let stock: number;
+    if (version >= 2) {
+      if (!Array.isArray(entry.variants) || !entry.variants.length || entry.variants.length > 30) throw new Error(`Invalid sizes for ${name}.`);
+      const seenSizes = new Set<string>();
+      sizes = [];
+      perSize = [];
+      for (const v of entry.variants) {
+        object(v);
+        const size = checkedText(v.size, 20, "Size");
+        if (seenSizes.has(size.toLowerCase())) throw new Error(`${name} lists size ${size} twice.`);
+        seenSizes.add(size.toLowerCase());
+        sizes.push(size);
+        perSize.push(integer(v.stockQty, 100_000, `Stock for ${name} ${size}`));
+      }
+      stock = perSize.reduce((n, q) => n + q, 0);
+    } else {
+      if (!Array.isArray(entry.sizes) || entry.sizes.length > 30) throw new Error(`Invalid sizes for ${name}.`);
+      sizes = [...new Set(entry.sizes.map((size) => checkedText(size, 20, "Size")))];
+      if (!sizes.length) sizes.push("One Size");
+      stock = integer(entry.stockQty, 100_000, "Stock quantity");
+    }
+    let swatch: string | null = null;
+    if (entry.swatch !== undefined && entry.swatch !== null) {
+      swatch = normalizeHex(entry.swatch);
+      if (!swatch) throw new Error(`${name} swatch must be a #RRGGBB color.`);
+    }
     if (!Array.isArray(entry.gallery) || !entry.gallery.length || entry.gallery.length > MAX_PHOTOS) {
       throw new Error(`${name} needs one to ${MAX_PHOTOS} gallery photos.`);
     }
-    const photos = entry.gallery.map((path) => {
-      if (typeof path !== "string" || photoNames.has(path)) throw new Error(`Invalid or shared gallery photo for ${name}.`);
-      const image = files.get(path);
-      if (!image || image.length > 8 * 1024 * 1024 || sniffImage(image) !== "jpg") {
-        throw new Error(`A JPEG gallery photo for ${name} is missing, too large, or invalid.`);
-      }
-      photoNames.add(path);
-      return path;
-    });
-    return { name, sizes, stock, photos };
+    const photos = entry.gallery.map((path) => exportImage(files, path, name, version, photoNames));
+    return { name, sizes, stock, perSize, photos, swatch };
   });
   if (colors.reduce((count, color) => count + color.sizes.length, 0) > 200) {
     throw new Error("The product exceeds the 200 variant limit.");
   }
-  return { row, importId: value.importId, name, category, price, compareAt, description, material, colors };
+  const cover = version >= 2 && value.cover !== undefined && value.cover !== null ? exportImage(files, value.cover, "the Catalog Cover", version, photoNames) : null;
+  return { row, importId: value.importId, name, category, price, compareAt, description, material, colors, cover };
 }
 
 export async function parseGroupedUpload(file: ArrayBuffer) {
@@ -136,7 +196,8 @@ export async function parseGroupedUpload(file: ArrayBuffer) {
     throw new Error("The grouped ZIP has an unreadable manifest.");
   }
   object(manifest);
-  if (manifest.version !== 1 || !Array.isArray(manifest.products) ||
+  const version = manifest.version;
+  if ((version !== 1 && version !== 2) || !Array.isArray(manifest.products) ||
     !manifest.products.length || manifest.products.length > MAX_PRODUCTS) {
     throw new Error("Choose a supported grouped ZIP with one to five products.");
   }
@@ -149,7 +210,7 @@ export async function parseGroupedUpload(file: ArrayBuffer) {
   for (const [index, item] of manifest.products.entries()) {
     const row = index + 1;
     try {
-      const product = readProduct(item, row, files);
+      const product = readProduct(item, row, files, version);
       const key = product.name.toLowerCase();
       if (identities.has(product.importId) || names.has(key)) {
         duplicates.push({ row, name: product.name, reason: "Product already exists or appears earlier in this file." });
@@ -178,7 +239,7 @@ export function previewGrouped(row: GroupedProduct) {
     stock: row.colors.reduce((sum, color) => sum + color.stock, 0),
     color: row.colors.map((color) => color.name).join(", "),
     sizes: [...new Set(row.colors.flatMap((color) => color.sizes))],
-    images: row.colors.reduce((sum, color) => sum + color.photos.length, 0),
+    images: row.colors.reduce((sum, color) => sum + color.photos.length, 0) + (row.cover ? 1 : 0),
     isActive: false,
     featured: false,
     heroFeatured: false,
@@ -202,15 +263,22 @@ export async function importGrouped(
       }
       galleries.push([color.name, gallery]);
     }
+    let coverImage: string | null = null;
+    if (product.cover) {
+      coverImage = await saveImage(files.get(product.cover)!, "jpg", `${product.name} cover`);
+      images.push(coverImage);
+    }
     const color = product.colors[0].name;
     const sku = alloc.sku(product.category, color);
     const slug = alloc.slug(product.name);
     const variants = product.colors.flatMap((option) => {
-      const stocks = splitStock(option.stock, option.sizes.length);
+      // v2: exact stock per size as staff entered it. v1: split the color total across sizes.
+      const stocks = option.perSize ?? splitStock(option.stock, option.sizes.length);
       return option.sizes.map((size, i) => ({
-        color: option.name, size, sku: alloc.variantSku(sku, size), stock: stocks[i],
+        color: option.name, size, sku: alloc.variantSku(`${sku}-${colorCode(option.name)}`, size), stock: stocks[i],
       }));
     });
+    const colorSwatches = Object.fromEntries(product.colors.flatMap((c) => (c.swatch ? [[c.name, c.swatch] as const] : [])));
     await prisma.product.create({
       data: {
         groupedImportId: product.importId,
@@ -223,8 +291,10 @@ export async function importGrouped(
         compareAt: product.compareAt,
         currency: "USD",
         material: product.material,
-        images,
+        images: images.filter((path) => path !== coverImage),
         colorImages: Object.fromEntries(galleries),
+        colorSwatches,
+        coverImage,
         color,
         sizes: [...new Set(variants.map((variant) => variant.size))],
         stock: variants.reduce((sum, variant) => sum + variant.stock, 0),

@@ -8,6 +8,10 @@ export interface ProductCardData {
   price: number;
   compareAt: number | null;
   images: string[];
+  /** Catalog Cover (640 × 850) for grids; null → first image */
+  coverImage: string | null;
+  /** Approved swatch hex per color */
+  colorSwatches: Record<string, string>;
   /** Primary color first */
   colors: string[];
   sizes: string[];

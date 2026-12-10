@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { CATEGORIES } from "@/lib/categories";
+import { cleanSwatches } from "@/lib/swatch";
 import type {
   CategorySummary,
   ProductCardData,
@@ -49,6 +50,8 @@ function toCard(p: Row): ProductCardData {
     price: p.price,
     compareAt: p.compareAt,
     images: asStrings(p.images),
+    coverImage: p.coverImage,
+    colorSwatches: cleanSwatches(p.colorSwatches, colors),
     colors,
     sizes: asStrings(p.sizes),
     material: p.material,

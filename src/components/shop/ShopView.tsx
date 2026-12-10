@@ -106,6 +106,12 @@ export default function ShopView({
   }, [products]);
 
   const allColors = useMemo(() => [...new Set(products.flatMap((p) => p.colors))].sort(), [products]);
+  // First approved swatch per color name across the catalogue (house palette as fallback).
+  const swatches = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const p of products) for (const [c, hex] of Object.entries(p.colorSwatches)) map[c] ??= hex;
+    return map;
+  }, [products]);
   const scoped = useMemo(
     () => (f.categories.length ? products.filter((p) => f.categories.includes(p.category)) : products),
     [products, f.categories],
@@ -161,6 +167,7 @@ export default function ShopView({
       setF={setF}
       bounds={bounds}
       colors={allColors}
+      swatches={swatches}
       sizes={allSizes}
       fixedCategory={fixedCategory}
       clear={clear}
@@ -219,7 +226,7 @@ export default function ShopView({
 
         <div>
           {activeCount > 0 && (
-            <ActiveChips f={f} setF={setF} fixedCategory={fixedCategory} clear={clear} />
+            <ActiveChips f={f} setF={setF} fixedCategory={fixedCategory} clear={clear} swatches={swatches} />
           )}
           {results.length === 0 ? (
             <div className="flex flex-col items-start gap-6 py-24">
@@ -290,6 +297,7 @@ function FilterPanel({
   setF,
   bounds,
   colors,
+  swatches,
   sizes,
   fixedCategory,
   clear,
@@ -299,6 +307,7 @@ function FilterPanel({
   setF: React.Dispatch<React.SetStateAction<ShopFilters>>;
   bounds: { lo: number; hi: number };
   colors: string[];
+  swatches: Record<string, string>;
   sizes: string[];
   fixedCategory: string | null;
   clear: () => void;
@@ -395,7 +404,7 @@ function FilterPanel({
                 onClick={() => setF((s) => ({ ...s, colors: toggle(s.colors, c) }))}
                 className={`flex items-center gap-3 text-left text-sm transition-colors ${on ? "text-ink" : "text-taupe hover:text-ink"}`}
               >
-                <Swatch color={c} size={14} selected={on} />
+                <Swatch color={c} hex={swatches[c]} size={14} selected={on} />
                 {c}
                 {on && <span className="ml-auto size-1 rounded-full bg-brass" />}
               </button>
@@ -456,11 +465,13 @@ function ActiveChips({
   setF,
   fixedCategory,
   clear,
+  swatches,
 }: {
   f: ShopFilters;
   setF: React.Dispatch<React.SetStateAction<ShopFilters>>;
   fixedCategory: string | null;
   clear: () => void;
+  swatches: Record<string, string>;
 }) {
   const { format: formatPrice } = useMoney();
   const chips: { label: React.ReactNode; remove: () => void; key: string }[] = [];
@@ -477,7 +488,7 @@ function ActiveChips({
       key: `col-${c}`,
       label: (
         <>
-          <span className="size-2 rounded-full" style={{ background: COLOR_SWATCH[c] }} /> {c}
+          <span className="size-2 rounded-full" style={{ background: swatches[c] ?? COLOR_SWATCH[c] }} /> {c}
         </>
       ),
       remove: () => setF((s) => ({ ...s, colors: s.colors.filter((x) => x !== c) })),
