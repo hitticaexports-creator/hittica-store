@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { CATALOGUE_PREPARATION, isCatalogueEndpoint } from "@/lib/catalogue-access";
 
 /**
  * Optimistic auth gate (real checks still happen server-side in pages/APIs):
@@ -13,6 +14,11 @@ export async function proxy(req: NextRequest) {
   const { pathname, search, searchParams } = req.nextUrl;
 
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    // The catalogue workspace checks the current database role, including grants made after sign-in.
+    if (pathname === CATALOGUE_PREPARATION && token) return NextResponse.next();
+    if (pathname === "/admin" && token?.role === "CATALOGUE_STAFF") {
+      return NextResponse.redirect(new URL(CATALOGUE_PREPARATION, req.url));
+    }
     if (token?.role !== "ADMIN") {
       const url = new URL("/login", req.url);
       url.searchParams.set("callbackUrl", `${pathname}${search}`);
@@ -22,7 +28,7 @@ export async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname.startsWith("/api/admin/") && token?.role !== "ADMIN") {
+  if (pathname.startsWith("/api/admin/") && token?.role !== "ADMIN" && !(token && isCatalogueEndpoint(pathname))) {
     return NextResponse.json({ error: "Administrator access required." }, { status: token ? 403 : 401 });
   }
 
@@ -36,7 +42,8 @@ export async function proxy(req: NextRequest) {
 
   const switchingToAdmin = pathname === "/login" && searchParams.get("reason") === "admin";
   if ((pathname === "/login" || pathname === "/register") && token && !switchingToAdmin) {
-    return NextResponse.redirect(new URL("/account", req.url));
+    const home = token.role === "CATALOGUE_STAFF" ? CATALOGUE_PREPARATION : "/account";
+    return NextResponse.redirect(new URL(home, req.url));
   }
 
   return NextResponse.next();

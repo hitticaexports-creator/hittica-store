@@ -1,4 +1,5 @@
-import { expireTags, withAdmin } from "@/lib/admin/api";
+import { expireTags } from "@/lib/admin/api";
+import { withCatalogueImporter } from "@/lib/admin/catalogue-import-auth.server";
 import { ArchiveError, importRow, MAX_B2B_ZIP_BYTES, parseB2BUpload, previewRow } from "@/lib/b2b/import.server";
 import { fail, json } from "@/lib/http";
 
@@ -8,7 +9,7 @@ import { fail, json } from "@/lib/http";
  *   ?mode=import            → saves new rows as DRAFT listings (never published). Repeats are skipped.
  */
 export async function POST(req: Request) {
-  return withAdmin(async () => {
+  return withCatalogueImporter(req, async () => {
     const mode = new URL(req.url).searchParams.get("mode") === "import" ? "import" : "preview";
 
     let form: FormData;

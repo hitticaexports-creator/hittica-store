@@ -57,7 +57,7 @@ function IssueList({ title, items, tone }: { title: string; items: Issue[]; tone
 }
 
 /** Preview and import Excel workbooks or grouped product ZIPs. */
-export default function BulkUpload() {
+export default function BulkUpload({ zipOnly = false }: { zipOnly?: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const fileRef = useRef<File | null>(null);
@@ -158,11 +158,12 @@ export default function BulkUpload() {
             <p className="font-display text-[10px] uppercase tracking-[0.35em] text-cognac">Catalogue import</p>
             <h2 className="mt-2 font-serif text-3xl">Bulk upload</h2>
             <p className="mt-2 max-w-xl text-sm text-taupe">
-              Use the Excel template for individual rows or a grouped ZIP from Hittica Listing Preparation to import one draft per product with all its colors and photos.
+              {zipOnly ? "Upload a grouped ZIP from Listing Preparation to create product drafts." :
+                "Use the Excel template for individual rows or a grouped ZIP from Hittica Listing Preparation to import one draft per product with all its colors and photos."}
             </p>
-            <a href="/api/admin/products/bulk-upload/template" download className="mt-3 inline-flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.26em] text-cognac underline underline-offset-4">
+            {!zipOnly && <a href="/api/admin/products/bulk-upload/template" download className="mt-3 inline-flex items-center gap-1.5 font-display text-[10px] uppercase tracking-[0.26em] text-cognac underline underline-offset-4">
               <Download className="size-3" strokeWidth={1.5} /> Download template
-            </a>
+            </a>}
           </header>
 
           {(phase.step === "pick" || phase.step === "checking") && (
@@ -185,14 +186,14 @@ export default function BulkUpload() {
                   <FileSpreadsheet className="size-6 text-cognac" strokeWidth={1.25} />
                 )}
                 <span className="font-display text-[10px] uppercase tracking-[0.26em] text-ink">
-                  {phase.step === "checking" ? "Checking the upload…" : "Choose or drop an Excel workbook or grouped ZIP"}
+                  {phase.step === "checking" ? "Checking the upload…" : zipOnly ? "Choose or drop a grouped ZIP" : "Choose or drop an Excel workbook or grouped ZIP"}
                 </span>
-                <span className="text-xs text-taupe">Excel up to 500 rows / 5 MB. Grouped ZIP up to 5 products / 20 MB. Preview before importing.</span>
+                <span className="text-xs text-taupe">{zipOnly ? "" : "Excel up to 500 rows / 5 MB. "}Grouped ZIP up to 10 products / 20 MB. Preview before importing.</span>
               </button>
               <input
                 ref={input}
                 type="file"
-                accept=".xlsx,.zip,application/zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                accept={zipOnly ? ".zip,application/zip" : ".xlsx,.zip,application/zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
                 hidden
                 onChange={(e) => {
                   const f = e.target.files?.[0];

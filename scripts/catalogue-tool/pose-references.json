@@ -1,0 +1,4 @@
+{
+  "_note": "Default Catalog Cover pose reference per category. Used for angle, framing, background and lighting only - never for the product design. Paths are relative to this folder.",
+  "Belts": "pose-references/belts.png"
+}

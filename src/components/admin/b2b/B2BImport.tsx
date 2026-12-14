@@ -105,7 +105,7 @@ export default function B2BImport() {
         <span id="b2b-import">Import B2B drafts</span>
       </SectionTitle>
       <p className="mt-2 max-w-2xl text-sm text-taupe">
-        Upload <code className="font-sans text-ink">hittica-b2b-catalogue.zip</code> from Hittica Listing Preparation (1–5 listings, up to 20 MiB). Preview checks everything and saves nothing. Import creates <strong className="font-semibold text-ink">drafts only</strong> — you publish each one yourself.
+        Upload the ZIP from Hittica Listing Preparation (up to 10 listings and 20 MiB). Preview checks everything and saves nothing. Import creates <strong className="font-semibold text-ink">drafts only</strong> - you publish each one yourself.
       </p>
 
       {error && <p role="alert" className="mt-5 border border-cognac/40 bg-canvas px-4 py-3 text-sm text-cognac">{error}</p>}

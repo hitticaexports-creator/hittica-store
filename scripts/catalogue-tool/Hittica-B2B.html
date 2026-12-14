@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hittica | B2B catalogue preparation</title>
+<link rel="stylesheet" href="/api/admin/catalogue-tool/b2b/styles.css">
+<script src="/api/admin/catalogue-tool/b2b/app.js" defer></script>
+<main>
+  <header>
+    <p class="kicker">Hittica <span id="version"></span></p>
+    <h1>B2B catalogue preparation</h1>
+    <a href="/api/admin/catalogue-tool">Back to retail preparation</a>
+  </header>
+
+  <section aria-labelledby="prepare-title">
+    <h2 id="prepare-title">Add a product</h2>
+    <form id="prepare">
+      <div class="grid">
+        <label>Category <select id="category" required></select></label>
+        <label>Subcategory <select id="subcategory"></select></label>
+        <label>Product source <select id="seller"></select></label>
+      </div>
+      <div id="url-source" hidden>
+        <label>Supplier product URL <input id="url" type="url" placeholder="https://"></label>
+      </div>
+      <div id="manual-source" hidden>
+        <div class="grid">
+          <label>Product name <input id="source-title" maxlength="120"></label>
+          <label>Source photo <input id="source-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        </div>
+        <label>Verified product details <textarea id="source-facts" maxlength="8000" rows="4"></textarea></label>
+      </div>
+      <div class="actions"><button id="prepare-button" disabled>Prepare B2B draft</button></div>
+      <p id="prepare-status" class="status" role="status"></p>
+    </form>
+  </section>
+
+  <section id="review" aria-labelledby="review-title" hidden>
+    <div class="section-head"><h2 id="review-title">Review drafts</h2><span id="draft-count"></span></div>
+    <p class="hint">Review the copy against the product facts. Compare the catalogue photo with the original before approval.</p>
+    <div id="drafts"></div>
+    <label class="check"><input id="legacy-zip-limit" type="checkbox"> Limit each ZIP to 5 products for older Hittica Admin versions</label>
+    <div class="actions">
+      <button type="button" id="export" disabled>Download B2B catalogue ZIP</button>
+      <button type="button" id="intake" class="secondary">Save private supplier intake</button>
+    </div>
+    <div class="actions" id="export-parts" hidden></div>
+    <a href="/admin/catalogue-preparation?view=b2b-import" target="_blank" rel="noopener">Import B2B drafts</a>
+    <p id="export-status" class="status" role="status"></p>
+  </section>
+</main>
+
+<template id="draft-template">
+  <article>
+    <div class="section-head"><h3 data-part="heading"></h3><button type="button" data-part="remove" class="quiet">Remove draft</button></div>
+    <p class="hint" data-part="category"></p>
+    <p class="status" data-part="copy-status" role="status"></p>
+    <label>Public title <input data-part="title" maxlength="120"></label>
+    <label>Catalogue summary <textarea data-part="summary" maxlength="420" rows="2"></textarea></label>
+    <label>Product description <textarea data-part="description" maxlength="2800" rows="5"></textarea></label>
+    <div class="grid">
+      <label>Highlights, one per line <textarea data-part="highlights" rows="4"></textarea></label>
+      <label>Customization options, one per line <textarea data-part="customization" rows="4"></textarea></label>
+    </div>
+    <label>Specifications, one “Label: Value” per line <textarea data-part="specifications" rows="5"></textarea></label>
+    <details><summary>Private supplier details</summary><p data-part="supplier"></p><p data-part="facts"></p></details>
+
+    <div class="photos">
+      <figure><figcaption>Original · staff review</figcaption><img data-part="original" alt="Original product photo"></figure>
+      <figure><figcaption>Catalogue photo</figcaption><img data-part="image" alt="Prepared catalogue photo" hidden><p data-part="empty-image" class="hint">Clean the image or choose an authorized replacement.</p></figure>
+    </div>
+    <label class="check"><input type="checkbox" data-part="authorized"> Hittica has permission to edit and use the selected photo.</label>
+    <div class="actions">
+      <button type="button" data-part="clean">Clean photo with AI</button>
+      <label class="upload">Authorized replacement photo <input type="file" data-part="replacement" accept="image/jpeg,image/png,image/webp"></label>
+      <button type="button" class="secondary" data-part="replace">Use replacement</button>
+      <button type="button" class="secondary" data-part="use" hidden>Use my uploaded photo</button>
+    </div>
+    <label class="check"><input type="checkbox" data-part="approved" disabled> Approve this photo for the catalogue.</label>
+    <p class="status" data-part="image-status" role="status"></p>
+  </article>
+</template>
+</html>

@@ -1,0 +1,23 @@
+[Unit]
+Description=Hittica Listing Preparation
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=hittica-catalogue
+Environment=HITTICA_CATALOGUE_DATA_DIR=/var/lib/hittica-catalogue
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/hittica-catalogue/worker.env
+WorkingDirectory=/var/www/hittica-store/scripts/catalogue-tool
+ExecStart=/opt/hittica-catalogue/venv/bin/python hosted.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

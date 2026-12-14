@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hittica | Listing preparation</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --canvas: #f7f5f0; --stone: #eae6df; --cream: #faf9f6; --hairline: #dfdad2;
+    --ink: #1a1817; --taupe: #6b655e; --cognac: #9a5b25; --brass: #b89352;
+    color-scheme: light; font: 15px/1.55 "Inter", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--canvas);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1120px; margin: auto; padding: 36px clamp(16px, 4vw, 48px) 80px; }
+  header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--hairline); padding-bottom: 20px; }
+  .brand { font: italic 300 2.6rem/1 Georgia, "Times New Roman", serif; margin: 0; }
+  .eyebrow { margin: 0 0 6px; font-size: .68rem; letter-spacing: .36em; text-transform: uppercase; color: var(--cognac); }
+  h2 { font: 400 1.9rem/1.1 Georgia, serif; margin: 0; }
+  h3 { font: 400 1.35rem/1.2 Georgia, serif; margin: 0; }
+  .steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .steps li { font-size: .68rem; letter-spacing: .26em; text-transform: uppercase; color: var(--taupe); padding: 8px 12px; border: 1px solid var(--hairline); }
+  .steps li[aria-current="step"] { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
+  section.step { margin-top: 28px; padding: clamp(18px, 3vw, 30px); background: var(--cream); border: 1px solid var(--hairline); }
+  section.step[hidden] { display: none; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; border-bottom: 1px solid var(--hairline); padding-bottom: 14px; margin-bottom: 18px; }
+  label.f { display: block; margin: 14px 0 0; }
+  label.f > span, .lbl { display: block; font-size: .66rem; letter-spacing: .26em; text-transform: uppercase; color: var(--taupe); margin-bottom: 6px; }
+  input, select, textarea { font: inherit; color: inherit; background: #fffdf9; border: 1px solid var(--hairline); padding: 9px 11px; width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: 1px solid var(--cognac); border-color: var(--cognac); }
+  textarea { resize: vertical; }
+  textarea.mono, .mono { font: .85rem/1.45 ui-monospace, Consolas, monospace; }
+  input[type="checkbox"] { width: auto; accent-color: var(--ink); }
+  input[type="color"] { width: 40px; height: 34px; padding: 2px; cursor: pointer; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 18px; }
+  .hint, small { display: block; color: var(--taupe); font-size: .82rem; margin-top: 6px; }
+  .err { color: var(--cognac); }
+  button { font: inherit; font-size: .68rem; letter-spacing: .26em; text-transform: uppercase; border: 1px solid var(--ink); cursor: pointer; padding: 11px 18px; background: var(--ink); color: var(--canvas); }
+  button:hover:not(:disabled) { background: var(--cognac); border-color: var(--cognac); }
+  button.line { background: transparent; color: var(--ink); border-color: rgba(26, 24, 23, .25); }
+  button.line:hover:not(:disabled) { color: var(--cognac); border-color: var(--cognac); background: transparent; }
+  button.quiet { background: none; border: 0; color: var(--taupe); padding: 4px 0; }
+  button.quiet:hover:not(:disabled) { color: var(--cognac); background: none; }
+  button:disabled { opacity: .45; cursor: default; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: center; }
+  .actions[hidden] { display: none; }
+  .tabs { display: inline-flex; border: 1px solid var(--hairline); margin-top: 18px; }
+  .tabs button { background: transparent; color: var(--taupe); border: 0; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--canvas); }
+  /* combobox */
+  .combo { position: relative; }
+  .combo ul { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin: 0; padding: 0; list-style: none; background: #fffdf9; border: 1px solid var(--hairline); max-height: 220px; overflow: auto; box-shadow: 0 18px 30px -20px rgba(26,24,23,.35); }
+  .combo li { padding: 9px 12px; cursor: pointer; }
+  .combo li[aria-selected="true"], .combo li:hover { background: var(--stone); }
+  .combo li small { display: inline; margin-left: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th { text-align: left; font-weight: 400; font-size: .62rem; letter-spacing: .24em; text-transform: uppercase; color: var(--taupe); padding: 8px; border-bottom: 1px solid var(--hairline); }
+  td { padding: 8px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; border: 1px solid var(--hairline); padding: 1px 8px; font-size: .62rem; letter-spacing: .2em; text-transform: uppercase; color: var(--taupe); }
+  .pill.ok { border-color: var(--ink); color: var(--ink); }
+  .pill.bad { border-color: var(--cognac); color: var(--cognac); }
+  .thumb { width: 96px; aspect-ratio: 64 / 85; object-fit: contain; background: var(--stone); border: 1px solid var(--hairline); display: block; }
+  .thumb[hidden] { display: none; }
+  .thumb.lg { width: 150px; }
+  /* product review */
+  article.product { border-top: 1px solid var(--ink); padding-top: 18px; margin-top: 26px; }
+  .prices { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; }
+  .prices div { background: var(--canvas); border: 1px solid var(--hairline); padding: 10px 12px; }
+  .prices b { display: block; font: 400 1.25rem Georgia, serif; }
+  .cover-plan { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; margin-top: 10px; }
+  .cover-plan figure { margin: 0; font-size: .76rem; color: var(--taupe); }
+  details.color { border: 1px solid var(--hairline); background: #fffdf9; margin-top: 12px; }
+  details.color > summary { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 14px; cursor: pointer; list-style: none; }
+  details.color > summary::-webkit-details-marker { display: none; }
+  details.color > summary::before { content: "▸"; color: var(--taupe); }
+  details.color[open] > summary::before { content: "▾"; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(26,24,23,.2); display: inline-block; flex: none; }
+  .cname { font: 400 1.1rem Georgia, serif; }
+  .body { padding: 0 14px 14px; }
+  .swatch { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .swatch input.hex { width: 110px; }
+  .photos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .photos label { display: flex; flex-direction: column; gap: 4px; width: 104px; font-size: .74rem; }
+  .sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 8px; }
+  .sizes label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px; background: var(--canvas); border: 1px solid var(--hairline); padding: 6px 8px; font-size: .8rem; }
+  .sizes label span { grid-column: 1 / -1; color: var(--taupe); font-size: .7rem; letter-spacing: .12em; }
+  .sizes input[type="text"] { padding: 6px 8px; text-align: right; }
+  .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 18px; margin-top: 14px; }
+  .compare figure { margin: 0; }
+  .compare-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cover-sources { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cover-sources .thumb { width: 57px; }
+  .compare .frame { aspect-ratio: 64 / 85; background: var(--stone); display: grid; place-items: center; overflow: hidden; box-shadow: 0 30px 60px -28px rgba(26,24,23,.35); }
+  .compare .frame img { width: 100%; height: 100%; object-fit: contain; }
+  .compare figcaption { margin-top: 8px; font: 400 1rem Georgia, serif; }
+  .compare figcaption small { font-family: Inter, system-ui, sans-serif; }
+  .box { border: 1px solid var(--hairline); background: #fffdf9; padding: 14px; margin-top: 14px; }
+  .box > summary { cursor: pointer; }
+  .list { margin: 8px 0 0; padding-left: 18px; font-size: .86rem; }
+  .status { margin-top: 12px; white-space: pre-wrap; }
+  .status[data-error="true"] { color: var(--cognac); }
+  .sticky { position: sticky; bottom: 0; background: rgba(250,249,246,.94); border-top: 1px solid var(--hairline); padding: 12px 0; margin-top: 20px; backdrop-filter: blur(6px); }
+</style>
+<main>
+  <header class="top">
+    <div><p class="eyebrow">Hittica atelier <span id="tool-version"></span></p><h1 class="brand">Listing preparation</h1></div>
+    <ol class="steps" aria-label="Progress">
+      <li id="s1" aria-current="step">1 Prepare</li><li id="s2">2 Review</li><li id="s3">3 Export</li>
+    </ol>
+  </header>
+
+  <!-- ───────────── 1. Prepare ───────────── -->
+  <section class="step" id="prepare-step" aria-labelledby="prepare-title">
+    <div class="head"><h2 id="prepare-title">Prepare</h2><a href="/api/admin/catalogue-tool/b2b">B2B catalogue preparation →</a><span class="hint" id="limits"></span></div>
+    <div class="grid2">
+      <div class="f combo">
+        <span class="lbl" id="seller-label">Seller</span>
+        <input id="seller" role="combobox" aria-labelledby="seller-label" aria-expanded="false" aria-controls="seller-list" aria-autocomplete="list" autocomplete="off" placeholder="Search active sellers">
+        <ul id="seller-list" role="listbox" hidden></ul>
+        <small id="seller-note">Only sellers approved by the administrator are listed.</small>
+      </div>
+      <div>
+        <label class="f"><span>Category</span><select id="category" aria-describedby="category-store-note"></select></label>
+        <button type="button" id="add-category" class="quiet" aria-controls="category-form" aria-expanded="false" disabled>Add category</button>
+        <small id="category-store-note"></small>
+      </div>
+    </div>
+    <form id="category-form" class="box" hidden>
+      <div class="grid2">
+        <label class="f"><span>New category name</span><input id="new-category-name" maxlength="50" required autocomplete="off"></label>
+        <label class="f"><span>Store category for upload</span><select id="new-category-store" required aria-describedby="new-category-note"></select></label>
+      </div>
+      <small id="new-category-note">The new category has its own default pose in this tool. Products are uploaded under the store category you select.</small>
+      <div class="actions"><button id="save-category" type="submit">Save category</button><button id="cancel-category" type="button" class="line">Cancel</button></div>
+    </form>
+    <p id="category-status" class="status" role="status"></p>
+    <div class="box" id="pose-default-box">
+      <span class="lbl">Category default pose</span>
+      <div class="cover-plan"><img id="pose-default" class="thumb" alt=""><p class="hint" id="pose-default-note"></p></div>
+      <div class="actions"><button type="button" id="edit-pose-default" class="line" aria-controls="pose-default-form" aria-expanded="false" disabled>Change default pose</button></div>
+      <form id="pose-default-form" hidden>
+        <div class="grid2">
+          <label class="f"><span>Default pose image</span><input id="default-pose-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <label class="f" hidden style="display:none"><span>Or HTTPS image URL</span><input id="default-pose-url" type="url" placeholder="https://example.com/pose.jpg"></label>
+        </div>
+        <div class="actions"><button id="save-pose-default" type="submit">Save default pose</button><button id="cancel-pose-default" type="button" class="line">Cancel</button></div>
+      </form>
+      <p class="status" id="pose-default-status" role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Mode">
+      <button role="tab" id="tab-single" aria-selected="true">Single product</button>
+      <button role="tab" id="tab-bulk" aria-selected="false">Bulk</button>
+    </div>
+    <div id="single" role="tabpanel" aria-labelledby="tab-single">
+      <label class="f"><span>Product URL</span><input id="s-url" placeholder="https://supplier.example/products/…" autocomplete="off"></label>
+      <div class="grid2">
+        <label class="f"><span>Regular price (USD)</span><input id="s-regular" inputmode="decimal" placeholder="140"></label>
+        <label class="f"><span>Sale price (USD, optional)</span><input id="s-sale" inputmode="decimal" placeholder="Blank = sell at regular price"></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>Pose reference file (optional)</span><input id="s-pose-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <label class="f" hidden style="display:none"><span>…or pose reference URL (optional)</span><input id="s-pose-url" placeholder="https://… (blank = category default)"></label>
+      </div>
+    </div>
+    <div id="bulk" role="tabpanel" aria-labelledby="tab-bulk" hidden>
+      <div class="box">
+        <span class="lbl">Catalog Cover pose for this batch</span>
+        <div class="grid2">
+          <label class="f"><span>Shared pose image (optional)</span><input id="b-pose-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <label class="f" hidden style="display:none"><span>Shared pose image URL (optional)</span><input id="b-pose-url" type="url" placeholder="https://example.com/new-pose.jpg"></label>
+        </div>
+        <small>Choose an image file. A shared pose applies to every product in this batch.</small>
+        <button type="button" id="clear-b-pose" class="quiet" hidden>Clear shared pose</button>
+      </div>
+      <label class="f"><span>Product URL | Regular price USD | Sale price USD</span>
+        <textarea id="rows" class="mono" rows="10" spellcheck="false" aria-describedby="bulk-row-count" placeholder="https://supplier.example/products/belt-one&#9;140&#9;110&#9;&#10;https://supplier.example/products/belt-two&#9;95"></textarea>
+      </label>
+      <p id="bulk-row-count" class="hint" role="status"></p>
+      <small>Paste spreadsheet columns or comma-separated rows. A blank sale price uses the regular price. Upload a shared pose file to use it for every row.</small>
+    </div>
+    <div id="pose-default-option" hidden>
+      <label class="f" style="display:flex;gap:8px;align-items:center"><input id="set-default-pose" type="checkbox"> Set as category default</label>
+      <small id="set-default-pose-hint"></small>
+      <div id="default-pose-row-option" hidden>
+        <label class="f"><span>Product pose to save</span><select id="default-pose-row"></select></label>
+      </div>
+    </div>
+    <label class="f" style="display:flex;gap:8px;align-items:center"><input id="edits" type="checkbox" checked> Create missing color photos (AI edits need staff approval)</label>
+    <div id="row-check"></div>
+    <div class="actions"><button id="check" class="line">Check rows</button><button id="prepare" disabled>Prepare listings</button></div>
+    <p class="status" id="prepare-status" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- ───────────── 2. Review ───────────── -->
+  <section class="step" id="review-step" hidden aria-labelledby="review-title">
+    <div class="head"><h2 id="review-title">Review</h2><span class="hint" id="review-summary"></span></div>
+    <p id="review-preparation-issues" class="status" role="status" hidden></p>
+
+    <details class="box">
+      <summary>Catalog Covers (optional)</summary>
+      <p class="hint">Skip this section to add a featured image later in Hittica Admin. To use an AI cover, generate it here and approve it after comparing it with the pose and product photos.</p>
+      <div id="cover-plan-table"></div>
+      <div class="actions"><button id="gen-covers" disabled>Generate covers</button><span class="hint" id="cover-status" role="status"></span></div>
+      <div class="compare" id="compare"></div>
+    </details>
+
+    <div class="box">
+      <h3>Stock</h3>
+      <p class="hint">Enter stock per size inside each color below, or use these tools. Blank = no update; 0 = out of stock.</p>
+      <div class="grid2">
+        <div>
+          <span class="lbl">Set one quantity</span>
+          <div class="actions" style="margin-top:0">
+            <select id="bulk-scope" style="width:auto"></select>
+            <input id="bulk-qty" inputmode="numeric" placeholder="Qty" style="width:90px">
+            <button id="bulk-preview" class="line">Preview</button>
+          </div>
+        </div>
+        <div>
+          <span class="lbl">Paste different quantities — row, color, size, qty</span>
+          <textarea id="paste" class="mono" rows="3" spellcheck="false" placeholder="P1, Saddle Tan, 32, 5&#10;P1, Teal Blue, 34, 0"></textarea>
+          <div class="actions" style="margin-top:6px"><button id="paste-preview" class="line">Preview paste</button></div>
+        </div>
+      </div>
+      <div id="stock-plan"></div>
+    </div>
+
+    <div id="products"></div>
+    <div class="sticky actions"><button id="to-export">Continue to export</button><span class="hint" id="review-status" role="status"></span></div>
+  </section>
+
+  <!-- ───────────── 3. Export ───────────── -->
+  <section class="step" id="export-step" hidden aria-labelledby="export-title">
+    <div class="head"><h2 id="export-title">Export</h2><button class="quiet" id="back-review">← Back to review</button></div>
+    <div id="checklist"></div>
+    <label class="f"><span>ZIP upload format</span>
+      <select id="zip-format" aria-describedby="zip-format-hint">
+        <option value="5">Current Hittica Admin (up to 5 products per ZIP)</option>
+        <option id="large-zip-option" value="batch" selected>Updated Hittica Admin (up to 10 products per ZIP)</option>
+      </select>
+    </label>
+    <p id="zip-format-hint" class="hint"></p>
+    <div class="actions"><button id="intake" class="line">Save private intake</button><button id="grouped">Download product ZIP</button></div>
+    <div class="actions" id="grouped-parts" hidden></div>
+    <p class="hint">Open <a href="/admin/catalogue-preparation?view=retail-import" target="_blank" rel="noopener">Import retail drafts</a> and choose <strong>Bulk Upload</strong>. Preview the ZIP, then import it as drafts. Keep the private intake for your supplier links.</p>
+    <p class="status" id="export-status" role="status" aria-live="polite"></p>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const { dataset, style, ...rest } = props;
+  const n = Object.assign(document.createElement(tag), rest);
+  if (dataset) Object.assign(n.dataset, dataset);
+  if (style) n.style.cssText = style;
+  n.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
+  return n;
+};
+const usd = cents => "$" + (cents / 100).toFixed(2).replace(/\.00$/, "");
+const HEX = /^#?[0-9a-f]{6}$/i;
+const normHex = v => HEX.test((v || "").trim()) ? "#" + v.trim().replace(/^#/, "").toUpperCase() : null;
+const MAX_QTY = 100000;
+const MAX_PHOTOS_PER_COLOR = 12;
+
+let config = null, sellerId = null, mode = "single";
+let checked = null;
+let batch = null;         // prepare response + local review state
+let approvedCovers = {};  // rowId -> {asset, version, approved}
+let coverRun = null;
+
+/* ---------- helpers ---------- */
+function normalize(v) { return v.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""); }
+function containsTerm(value, term) {
+  const t = normalize(term);
+  if (!t) return false;
+  if (t.length > 4) return normalize(value).includes(t);
+  return value.normalize("NFKC").toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(t);
+}
+function priceInCents(value, label) {
+  value = (value || "").trim().replace(/^\$\s*/, "");
+  if (!/^\d{1,9}(?:\.\d{1,2})?$/.test(value)) throw new Error(label + " must be a number like 140 or 140.50.");
+  const [whole, cents = ""] = value.split(".");
+  const n = Number(whole) * 100 + Number(cents.padEnd(2, "0"));
+  if (n === 0) throw new Error(label + " must be greater than zero.");
+  return n;
+}
+function parseQty(raw) {
+  const v = String(raw ?? "").trim();
+  if (v === "") return null;
+  if (!/^\d+$/.test(v)) throw new Error(`"${v}" is not a whole number`);
+  const n = Number(v);
+  if (n > MAX_QTY) throw new Error(`${n} is above ${MAX_QTY.toLocaleString("en-US")}`);
+  return n;
+}
+function status(id, msg, error = false) { $(id).textContent = msg; $(id).dataset.error = error; }
+function setStep(n) {
+  $("review-step").hidden = n < 2;
+  $("export-step").hidden = n < 3;
+  ["s1", "s2", "s3"].forEach((id, i) => (i + 1 === n ? $(id).setAttribute("aria-current", "step") : $(id).removeAttribute("aria-current")));
+  if (n === 3) $("export-step").scrollIntoView({ behavior: "smooth" });
+}
+function sellerObj() { return config.sellers.find(s => s.id === sellerId) || null; }
+async function sha256hex(text) {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(hash)].map(v => v.toString(16).padStart(2, "0")).join("");
+}
+const sourceIdentity = url => url.hostname.toLowerCase().replace(/^www\./, "") + url.pathname.replace(/\/+$/, "").toLowerCase();
+const fileToDataUrl = file => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(file); });
+
+/* ---------- config, seller combobox, category ---------- */
+async function loadConfig() {
+  if (location.protocol === "file:") {
+    throw new Error("Open Listing Preparation from Hittica Admin.");
+  }
+  const response = await catalogueFetch("/api/config");
+  if (response.status === 404) {
+    throw new Error("Listing Preparation is unavailable. Ask your Hittica administrator to check the worker.");
+  }
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || `The local server returned HTTP ${response.status}.`);
+  if (!Array.isArray(result?.sellers) || !Array.isArray(result.categories) ||
+      !result.categoryMapping || !Array.isArray(result.storeCategories) || !result.version ||
+      !result.poseDefaults || !Number.isInteger(result.limits?.products) || !Array.isArray(result.limits.export)) {
+    throw new Error("Listing Preparation is unavailable. Reload the workspace and try again.");
+  }
+  config = result;
+  config.poseDefaults = Object.assign(Object.create(null), result.poseDefaults);
+  $("tool-version").textContent = `· Tool ${config.version}`;
+  $("limits").textContent = `Up to ${config.limits.products} products · ${config.limits.edits} photo edits · ${config.limits.covers} covers per batch · photos exported at ${config.limits.export.join(" × ")} px`;
+  $("large-zip-option").textContent = `Updated Hittica Admin (up to ${config.limits.products} products per ZIP)`;
+  updateBulkRowCount();
+  renderCategories(config.categories[0]);
+  $("new-category-store").replaceChildren(el("option", { value: "", textContent: "Choose a store category" }),
+    ...config.storeCategories.map(c => el("option", { value: c, textContent: c })));
+  $("add-category").hidden = !config.canManageCategories;
+  $("add-category").disabled = !config.canManageCategories;
+  $("edit-pose-default").hidden = !config.canManageCategories;
+  $("edit-pose-default").disabled = !config.canManageCategories;
+  if (config.sellers.length === 1) chooseSeller(config.sellers[0]);
+  showPoseDefault();
+  updateDefaultPoseOption();
+}
+function renderSellerList() {
+  if (!config) return;
+  const q = $("seller").value.trim().toLowerCase();
+  const list = $("seller-list");
+  list.replaceChildren(...config.sellers.filter(s => !q || s.name.toLowerCase().includes(q) || s.domains.some(d => d.includes(q)))
+    .map(s => el("li", { role: "option", ariaSelected: String(s.id === sellerId), onmousedown: e => { e.preventDefault(); chooseSeller(s); } },
+      s.name, el("small", { textContent: s.domains.filter(d => !d.startsWith("www.")).join(", ") }))));
+  if (!list.children.length) list.append(el("li", { textContent: "No active seller matches" }));
+  list.hidden = false;
+  $("seller").setAttribute("aria-expanded", "true");
+}
+function chooseSeller(s) {
+  sellerId = s.id;
+  $("seller").value = s.name;
+  $("seller-list").hidden = true;
+  $("seller").setAttribute("aria-expanded", "false");
+  $("seller-note").textContent = "Approved domains: " + s.domains.join(", ");
+  invalidate();
+}
+$("seller").addEventListener("focus", renderSellerList);
+$("seller").addEventListener("input", () => { sellerId = null; renderSellerList(); invalidate(); });
+$("seller").addEventListener("blur", () => {
+  setTimeout(() => { $("seller-list").hidden = true; $("seller").setAttribute("aria-expanded", "false"); }, 120);
+  if (!sellerId) $("seller-note").textContent = "Choose a seller from the list.";
+});
+function showPoseDefault() {
+  const category = $("category").value;
+  const url = config.poseDefaults[category];
+  const storeCategory = config.categoryMapping[category];
+  $("category-store-note").textContent = storeCategory === category ? "" : `Store upload category: ${storeCategory}`;
+  $("pose-default").hidden = !url;
+  if (url) {
+    $("pose-default").src = url;
+    $("pose-default").alt = `${category} default pose`;
+  }
+  $("pose-default-note").textContent = url
+    ? `Used for ${category} when no new pose is supplied.`
+    : `The first pose prepared successfully for ${category} will be saved as its default.`;
+  $("edit-pose-default").textContent = url ? "Change default pose" : "Set default pose";
+}
+function togglePoseDefaultForm(open) {
+  const form = $("pose-default-form");
+  if (!open) form.reset();
+  form.hidden = !open;
+  $("edit-pose-default").setAttribute("aria-expanded", String(open));
+}
+function poseDefaultStatus(message, error = false) {
+  $("pose-default-status").hidden = !message;
+  status("pose-default-status", message, error);
+}
+function categoryChanged() {
+  togglePoseDefaultForm(false);
+  poseDefaultStatus("");
+  showPoseDefault();
+  poseInputChanged();
+}
+$("category").addEventListener("change", categoryChanged);
+$("edit-pose-default").addEventListener("click", () => {
+  const open = $("pose-default-form").hidden;
+  togglePoseDefaultForm(open);
+  poseDefaultStatus("");
+  if (open) $("default-pose-file").focus();
+});
+$("cancel-pose-default").addEventListener("click", () => {
+  togglePoseDefaultForm(false);
+  poseDefaultStatus("");
+  $("edit-pose-default").focus();
+});
+$("pose-default-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const category = $("category").value;
+  const file = $("default-pose-file").files[0];
+  const poseUrl = $("default-pose-url").value.trim();
+  if (Boolean(file) === Boolean(poseUrl)) {
+    poseDefaultStatus("Choose one pose image file or enter one HTTPS image URL.", true);
+    return;
+  }
+  if (file && file.size > 12_000_000) {
+    poseDefaultStatus("The pose reference is larger than 12 MB.", true);
+    return;
+  }
+  const controls = ["edit-pose-default", "default-pose-file", "default-pose-url", "save-pose-default", "cancel-pose-default"].map($);
+  for (const control of controls) control.disabled = true;
+  poseDefaultStatus(`Saving the ${category} default pose…`);
+  let saved = false;
+  try {
+    const response = await catalogueFetch("/api/pose-default", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ category, poseUrl, poseData: file ? await fileToDataUrl(file) : "" }) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Could not save the default pose.");
+    config.poseDefaults[category] = result.url;
+    saved = true;
+    if ($("category").value === category) {
+      togglePoseDefaultForm(false);
+      showPoseDefault();
+      updateDefaultPoseOption();
+      invalidate();
+      poseDefaultStatus(`Saved the ${category} default pose.`);
+    }
+  } catch (error) {
+    if ($("category").value === category) poseDefaultStatus(error.message, true);
+  } finally {
+    for (const control of controls) control.disabled = false;
+    if (saved && $("category").value === category) $("edit-pose-default").focus();
+  }
+});
+
+function renderCategories(selected) {
+  $("category").replaceChildren(...config.categories.map(c => el("option", { value: c, textContent: c })));
+  $("category").value = selected;
+}
+function toggleCategoryForm(open) {
+  $("category-form").hidden = !open;
+  $("add-category").setAttribute("aria-expanded", String(open));
+  (open ? $("new-category-name") : $("add-category")).focus();
+}
+$("add-category").addEventListener("click", () => {
+  toggleCategoryForm($("category-form").hidden);
+  status("category-status", "");
+});
+$("cancel-category").addEventListener("click", () => {
+  $("category-form").reset();
+  toggleCategoryForm(false);
+  status("category-status", "");
+});
+$("category-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const controls = ["save-category", "cancel-category", "add-category", "new-category-name", "new-category-store"].map($);
+  const name = $("new-category-name").value;
+  const storeCategory = $("new-category-store").value;
+  for (const control of controls) control.disabled = true;
+  let saved = false;
+  try {
+    const response = await catalogueFetch("/api/categories", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, storeCategory }) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Could not save the category.");
+    config.categories = result.categories;
+    config.categoryMapping = result.categoryMapping;
+    renderCategories(result.category);
+    categoryChanged();
+    status("category-status", `Category added: ${result.category}.`);
+    saved = true;
+  } catch (error) {
+    status("category-status", error.message, true);
+  } finally {
+    for (const control of controls) control.disabled = false;
+    if (saved) {
+      $("category-form").reset();
+      toggleCategoryForm(false);
+    }
+  }
+});
+
+/* ---------- mode ---------- */
+for (const [tab, panel, m] of [["tab-single", "single", "single"], ["tab-bulk", "bulk", "bulk"]]) {
+  $(tab).addEventListener("click", () => {
+    mode = m;
+    $("tab-single").setAttribute("aria-selected", String(m === "single"));
+    $("tab-bulk").setAttribute("aria-selected", String(m === "bulk"));
+    $("single").hidden = m !== "single";
+    $("bulk").hidden = m !== "bulk";
+    poseInputChanged();
+  });
+}
+for (const id of ["s-url", "s-regular", "s-sale"]) $(id).addEventListener("input", invalidate);
+for (const id of ["s-pose-url", "rows", "b-pose-url"]) $(id).addEventListener("input", poseInputChanged);
+for (const id of ["s-pose-file", "b-pose-file"]) $(id).addEventListener("change", poseInputChanged);
+function updateDefaultPoseOption() {
+  const hasShared = Boolean($("b-pose-file").files.length || $("b-pose-url").value.trim());
+  $("clear-b-pose").hidden = !hasShared;
+  const shared = mode === "bulk" && hasShared;
+  const options = shared ? [] : rawRows().flatMap((row, i) => row.poseFile || row.poseUrl
+    ? [el("option", { value: `p${i + 1}`, textContent: `P${i + 1} - ${row.poseUrl}` })] : []);
+  const list = $("default-pose-row"), previous = list.value;
+  list.replaceChildren(...options);
+  if (options.some(option => option.value === previous)) list.value = previous;
+  $("pose-default-option").hidden = !config?.canManageCategories || (!shared && !options.length);
+  $("default-pose-row-option").hidden = !$("set-default-pose").checked || options.length <= 1;
+  const category = $("category").value;
+  $("set-default-pose-hint").textContent = config?.poseDefaults[category]
+    ? `Save this pose for future ${category} imports. Leave unchecked to use it for this preparation only.`
+    : `The first successfully prepared pose is saved automatically. Check this to choose which pose to save.`;
+}
+function poseInputChanged() {
+  $("set-default-pose").checked = false;
+  updateBulkRowCount();
+  updateDefaultPoseOption();
+  invalidate();
+}
+$("set-default-pose").addEventListener("change", () => { updateDefaultPoseOption(); invalidate(); });
+$("default-pose-row").addEventListener("change", invalidate);
+$("clear-b-pose").addEventListener("click", () => {
+  $("b-pose-file").value = "";
+  $("b-pose-url").value = "";
+  poseInputChanged();
+});
+function invalidate() { checked = null; $("prepare").disabled = true; $("row-check").replaceChildren(); }
+
+/* ---------- 1. check rows (client side; the server re-validates) ---------- */
+function rawRows() {
+  if (mode === "single") {
+    return [{ line: 1, url: $("s-url").value.trim(), regular: $("s-regular").value, sale: $("s-sale").value, poseUrl: $("s-pose-url").value.trim(), poseFile: $("s-pose-file").files[0] || null }];
+  }
+  return $("rows").value.split(/\r?\n/).map((line, i) => ({ line: i + 1, text: line })).filter(r => r.text.trim()).map(r => {
+    let cells = r.text.includes("\t") ? r.text.split("\t") : r.text.split(",");
+    if (!r.text.includes("\t") && cells.length > 4) cells = [...cells.slice(0, 3), cells.slice(3).join(",")];
+    const [url = "", regular = "", sale = "", poseUrl = ""] = cells.map(c => c.trim());
+    return { line: r.line, url, regular, sale, poseUrl, poseFile: null };
+  });
+}
+function updateBulkRowCount() {
+  if (mode !== "bulk" || !config) return;
+  const count = rawRows().length;
+  const limit = config.limits.products;
+  const node = $("bulk-row-count");
+  node.textContent = `${count} of ${limit} product rows entered`;
+  node.classList.toggle("err", count > limit);
+}
+function readBatchPose() {
+  if (mode !== "bulk") return null;
+  const file = $("b-pose-file").files[0] || null;
+  const url = $("b-pose-url").value.trim();
+  if (!file && !url) return null;
+  if (!config.batchPose) throw new Error("Restart Hittica with Start-Hittica.cmd to use a shared pose for the batch.");
+  if (file && url) throw new Error("Choose one shared pose image or one shared pose URL for the batch.");
+  if (file && file.size > 12_000_000) throw new Error("The shared pose image is larger than 12 MB.");
+  if (file) return { file, url, label: "Batch upload (" + file.name + ")" };
+  let parsed;
+  try { parsed = new URL(url); } catch { throw new Error("Enter a full HTTPS shared pose image URL."); }
+  if (parsed.protocol !== "https:") throw new Error("The shared pose image URL must use HTTPS.");
+  return { file, url: parsed.href, label: "Batch link (" + parsed.hostname + ")" };
+}
+function checkRows(batchPose, defaultPose) {
+  const seller = sellerObj();
+  if (!seller) throw new Error("Choose a seller from the list.");
+  const rows = rawRows();
+  if (!rows.length) throw new Error("Enter at least one product.");
+  if (rows.length > config.limits.products) throw new Error(`Up to ${config.limits.products} products per batch.`);
+  const seen = new Set();
+  const category = $("category").value;
+  const hasDefault = Boolean(config.poseDefaults[category]);
+  const fallback = defaultPose || (!hasDefault && rows.some(row => row.poseFile || row.poseUrl))
+    ? `${category} default (after the pose is saved)` : hasDefault ? `${category} default` : "None - no cover";
+  return rows.map((r, i) => {
+    const out = { ...r, rowId: "p" + (i + 1), errors: [] };
+    try {
+      const u = new URL(r.url);
+      if (u.protocol !== "https:") throw new Error("Use the https:// product link.");
+      if (!seller.domains.includes(u.hostname.toLowerCase())) throw new Error(`Link is on ${u.hostname}, not ${seller.name} (${seller.domains.join(", ")}).`);
+      const key = sourceIdentity(u);
+      if (seen.has(key)) throw new Error("This product appears twice in the batch.");
+      seen.add(key);
+      out.sourceUrl = u.href;
+    } catch (e) { out.errors.push(e instanceof TypeError ? "Enter a full https:// product URL." : e.message); }
+    try {
+      out.regularPrice = priceInCents(r.regular, "Regular price");
+      out.salePrice = r.sale.trim() ? priceInCents(r.sale, "Sale price") : null;
+      if (out.salePrice !== null && out.salePrice >= out.regularPrice) throw new Error("Sale price must be lower than the regular price.");
+    } catch (e) { out.errors.push(e.message); }
+    if (r.poseUrl) out.errors.push("Remove the fourth column and upload a shared pose file.");
+    out.poseSource = batchPose ? batchPose.label : r.poseFile ? "Uploaded file: " + r.poseFile.name : r.poseUrl ? "Row link (" + (() => { try { return new URL(r.poseUrl).hostname; } catch { return "?"; } })() + ")" : fallback;
+    return out;
+  });
+}
+$("check").addEventListener("click", () => {
+  try {
+    const batchPose = readBatchPose();
+    const defaultPose = $("set-default-pose").checked ? (batchPose ? "batch" : $("default-pose-row").value) : null;
+    const rows = checkRows(batchPose, defaultPose);
+    const ok = rows.every(r => !r.errors.length);
+    $("row-check").replaceChildren(el("table", {},
+      el("thead", {}, el("tr", {}, ...["Row", "Product", "Sells at", "Compare-at", "Pose reference", ""].map(h => el("th", { textContent: h })))),
+      el("tbody", {}, ...rows.map(r => el("tr", {},
+        el("td", { textContent: "P" + r.rowId.slice(1) }),
+        el("td", { textContent: (r.url || "").replace(/^https:\/\/(www\.)?/, "").slice(0, 70) }),
+        el("td", { className: "num", textContent: r.regularPrice ? usd(r.salePrice ?? r.regularPrice) : "—" }),
+        el("td", { className: "num", textContent: r.salePrice ? usd(r.regularPrice) : "—" }),
+        el("td", { textContent: r.poseSource }),
+        el("td", {}, r.errors.length ? el("span", { className: "err", textContent: r.errors.join(" ") }) : el("span", { className: "pill ok", textContent: "Ready" })))))));
+    checked = ok ? { rows, batchPose, defaultPose } : null;
+    $("prepare").disabled = !ok;
+    status("prepare-status", ok ? `${rows.length} row${rows.length === 1 ? "" : "s"} ready. Preparing fetches the seller page, writes Hittica copy and prepares 640 × 850 photos.` : "Fix the highlighted rows, then check again.", !ok);
+  } catch (e) { status("prepare-status", e.message, true); }
+});
+
+/* ---------- 1b. prepare ---------- */
+$("prepare").addEventListener("click", async () => {
+  if (!checked) return;
+  const button = $("prepare");
+  const selection = checked;
+  const { rows: intake, batchPose, defaultPose } = selection;
+  const category = $("category").value;
+  const seller = sellerObj();
+  button.disabled = true;
+  status("prepare-status", "Preparing copy and photos. Leave this page open…");
+  try {
+    const products = [];
+    for (const r of intake) {
+      products.push({
+        rowId: r.rowId,
+        sourceUrl: r.sourceUrl,
+        poseUrl: batchPose || r.poseFile ? "" : r.poseUrl,
+        poseData: !batchPose && r.poseFile ? await fileToDataUrl(r.poseFile) : "",
+      });
+    }
+    const sharedPose = batchPose ? { poseUrl: batchPose.url, poseData: batchPose.file ? await fileToDataUrl(batchPose.file) : "" } : null;
+    if (checked !== selection) return;
+    const response = await catalogueFetch("/api/prepare", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sellerId: seller.id, category, products, batchPose: sharedPose, defaultPose, edits: $("edits").checked }) });
+    const result = await response.json();
+    if (response.ok && result.poseDefault) {
+      config.poseDefaults[category] = result.poseDefault.url;
+      showPoseDefault();
+      updateDefaultPoseOption();
+    }
+    if (checked !== selection) return;
+    if (!response.ok) throw new Error(result.error || "Preparation failed.");
+    for (const draft of result.drafts) {
+      intake.find(row => row.rowId === draft.rowId).poseSource = draft.coverPlan.poseSource;
+    }
+    batch = { ...result, intake, category, storeCategory: config.categoryMapping[category], seller, state: buildState(result.drafts, intake) };
+    approvedCovers = {};
+    const rowErr = result.rowErrors.map(e => `${e.row}: ${e.error}`);
+    const saved = result.poseDefault?.saved;
+    const prepared = `Prepared ${result.drafts.length} of ${intake.length} products.`;
+    status("prepare-status", [prepared, saved ? `Saved the ${category} default pose.` : "", ...rowErr, ...result.issues].filter(Boolean).join("\n"), !result.drafts.length);
+    if (result.drafts.length) {
+      if (!defaultPose || saved) {
+        const input = batchPose ? "b" : mode === "single" ? "s" : null;
+        if (input) {
+          $(`${input}-pose-file`).value = "";
+          $(`${input}-pose-url`).value = "";
+        }
+        poseInputChanged();
+      }
+      renderReview();
+      $("review-preparation-issues").hidden = !rowErr.length;
+      status("review-preparation-issues", [prepared, ...rowErr].join("\n"), Boolean(rowErr.length));
+      setStep(2);
+      $("review-step").scrollIntoView({ behavior: "smooth" });
+    }
+  } catch (e) { status("prepare-status", e.message, true); }
+  finally { button.disabled = !checked; }
+});
+
+/* ---------- 2. review state ---------- */
+function buildState(drafts, intake) {
+  return drafts.map(d => {
+    const row = intake.find(r => r.rowId === d.rowId);
+    return {
+      rowId: d.rowId, title: d.title, description: d.description, material: d.material, fullDescription: d.fullDescription,
+      regularPrice: row.regularPrice, salePrice: row.salePrice, coverPlan: d.coverPlan,
+      colors: d.colors.map(c => {
+        const selected = new Set(c.gallery.filter(asset => !c.generated.includes(asset)).slice(0, MAX_PHOTOS_PER_COLOR));
+        return {
+          name: c.name, swatch: c.swatch.hex, swatchSource: c.swatch.source, generated: c.generated,
+          photos: c.gallery.map(asset => ({ asset, keep: selected.has(asset) })),
+          sizes: c.sizes.map(s => ({ size: s, qty: null, selected: false }))
+        };
+      })
+    };
+  });
+}
+function variants() {
+  return batch.state.flatMap(p => p.colors.flatMap(c => c.sizes.map(s => ({ p, c, s, key: `${p.rowId}|${c.name}|${s.size}` }))));
+}
+function renderReview() {
+  renderCoverPlan();
+  renderScopes();
+  const wrap = $("products");
+  wrap.replaceChildren(...batch.state.map(renderProduct));
+  updateSummary();
+}
+function updateSummary() {
+  const v = variants();
+  const set = v.filter(x => x.s.qty !== null);
+  const units = set.reduce((n, x) => n + x.s.qty, 0);
+  $("review-summary").textContent = `${batch.state.length} product${batch.state.length === 1 ? "" : "s"} · ${v.length} variants · stock entered for ${set.length} (${units} units)`;
+  for (const p of batch.state) for (const c of p.colors) {
+    const node = document.querySelector(`[data-total="${CSS.escape(p.rowId + "|" + c.name)}"]`);
+    if (node) {
+      const entered = c.sizes.filter(s => s.qty !== null);
+      node.textContent = `${c.sizes.length} sizes · ${entered.reduce((n, s) => n + s.qty, 0)} units` + (entered.length < c.sizes.length ? ` · ${c.sizes.length - entered.length} blank` : "");
+    }
+  }
+}
+
+function renderProduct(p) {
+  const title = el("input", { value: p.title, oninput: e => (p.title = e.target.value) });
+  const desc = el("textarea", { rows: 3, value: p.description, oninput: e => (p.description = e.target.value) });
+  const selling = p.salePrice ?? p.regularPrice;
+  return el("article", { className: "product" },
+    el("p", { className: "eyebrow", textContent: `P${p.rowId.slice(1)} · ${batch.category}` }),
+    el("label", { className: "f" }, el("span", { textContent: "Hittica title" }), title),
+    el("label", { className: "f" }, el("span", { textContent: "Short description" }), desc),
+    el("div", { className: "prices" },
+      el("div", {}, el("span", { className: "lbl", textContent: "Regular" }), el("b", { textContent: usd(p.regularPrice) })),
+      el("div", {}, el("span", { className: "lbl", textContent: "Sale" }), el("b", { textContent: p.salePrice ? usd(p.salePrice) : "—" })),
+      el("div", {}, el("span", { className: "lbl", textContent: "Sells at" }), el("b", { textContent: usd(selling) })),
+      el("div", {}, el("span", { className: "lbl", textContent: "Compare-at" }), el("b", { textContent: p.salePrice ? usd(p.regularPrice) : "—" }))),
+    ...p.colors.map((c, i) => renderColor(p, c, i)));
+}
+
+function renderColor(p, c, index) {
+  const dot = el("span", { className: "dot", style: `background:${c.swatch || "#777"}` });
+  const picker = el("input", { type: "color", value: (c.swatch || "#777777").toLowerCase(), ariaLabel: c.name + " swatch" });
+  const hex = el("input", { className: "hex mono", value: c.swatch || "", placeholder: "#A36A3A", ariaLabel: c.name + " swatch hex" });
+  const note = el("small", { textContent: c.swatchSource });
+  const setSwatch = (v, from) => {
+    const h = normHex(v);
+    hex.classList.toggle("err", !h);
+    if (!h) return;
+    c.swatch = h; c.swatchSource = "Set by staff";
+    dot.style.background = h; note.textContent = c.swatchSource;
+    if (from !== "picker") picker.value = h.toLowerCase();
+    if (from !== "hex") hex.value = h;
+    const sum = document.querySelector(`[data-dot="${CSS.escape(p.rowId + "|" + c.name)}"]`);
+    if (sum) sum.style.background = h;
+  };
+  picker.addEventListener("input", () => setSwatch(picker.value, "picker"));
+  hex.addEventListener("input", () => setSwatch(hex.value, "hex"));
+  const photoCount = el("p", { className: "hint", ariaLive: "polite" });
+  const photoInputs = [];
+  function updatePhotoCount() {
+    const kept = c.photos.filter(ph => ph.keep).length;
+    const atLimit = kept >= MAX_PHOTOS_PER_COLOR;
+    const swap = atLimit && c.photos.length > kept ? " Uncheck a selected photo to swap it." : "";
+    photoCount.textContent = `${kept} selected / ${MAX_PHOTOS_PER_COLOR} maximum.${swap}`;
+    for (const input of photoInputs) input.disabled = atLimit && !input.checked;
+  }
+  const photos = el("div", { className: "photos" }, ...c.photos.map((ph, i) => {
+    const gen = c.generated.includes(ph.asset);
+    const box = el("input", { type: "checkbox", checked: ph.keep, onchange: e => {
+      ph.keep = e.target.checked;
+      updatePhotoCount();
+    } });
+    photoInputs.push(box);
+    return el("label", {}, el("img", { className: "thumb", loading: "lazy", src: `${catalogueBase}/assets/${batch.batchId}/${ph.asset}`, alt: `${c.name} photo ${i + 1}` }),
+      el("span", {}, box, gen ? " Approve AI view" : i === 0 ? " Main photo" : " Keep photo"));
+  }));
+  updatePhotoCount();
+  const sizes = el("div", { className: "sizes" }, ...c.sizes.map(s => {
+    const sel = el("input", { type: "checkbox", checked: s.selected, ariaLabel: `Select ${c.name} ${s.size}`, onchange: e => (s.selected = e.target.checked) });
+    const qty = el("input", { type: "text", inputMode: "numeric", value: s.qty ?? "", placeholder: "—", ariaLabel: `${c.name} ${s.size} stock`,
+      dataset: { qty: `${p.rowId}|${c.name}|${s.size}` } });
+    qty.addEventListener("input", () => {
+      try { s.qty = parseQty(qty.value); qty.classList.remove("err"); } catch { qty.classList.add("err"); }
+      updateSummary();
+    });
+    return el("label", {}, el("span", { textContent: "Size " + s.size }), sel, qty);
+  }));
+  const details = el("details", { className: "color", open: index === 0 },
+    el("summary", {}, el("span", { className: "dot", dataset: { dot: `${p.rowId}|${c.name}` }, style: `background:${c.swatch || "#777"}` }),
+      el("span", { className: "cname", textContent: c.name }), el("small", { dataset: { total: `${p.rowId}|${c.name}` } })),
+    el("div", { className: "body" },
+      el("span", { className: "lbl", textContent: "Swatch" }), el("div", { className: "swatch" }, dot, picker, hex, note),
+      el("span", { className: "lbl", style: "margin-top:14px", textContent: "Photos (640 × 850)" }), photoCount, photos,
+      el("span", { className: "lbl", style: "margin-top:14px", textContent: "Stock per size" }), sizes));
+  return details;
+}
+
+/* ---------- covers ---------- */
+function pendingCovers() {
+  return batch.state.filter(p => p.coverPlan.ready && !approvedCovers[p.rowId]);
+}
+function renderCoverPlan() {
+  $("cover-plan-table").replaceChildren(el("table", {},
+    el("thead", {}, el("tr", {}, ...["Product", "Original product views", "Pose reference", "Reference used"].map(h => el("th", { textContent: h })))),
+    el("tbody", {}, ...batch.state.map(p => el("tr", {},
+      el("td", {}, el("span", { textContent: `P${p.rowId.slice(1)} · ${p.title}` }),
+        el("small", { textContent: p.coverPlan.color })),
+      el("td", {}, el("div", { className: "cover-sources" }, ...p.coverPlan.identityRefs.map((ref, i) =>
+        el("img", { className: "thumb", src: `${catalogueBase}/assets/${batch.batchId}/${ref}`, alt: `Original view ${i + 1}` })))),
+      el("td", {}, p.coverPlan.pose ? el("img", { className: "thumb", src: `${catalogueBase}/assets/${batch.batchId}/${p.coverPlan.pose}`, alt: "Pose reference" }) : "—"),
+      el("td", { textContent: p.coverPlan.poseSource }))))));
+  $("cover-status").textContent = batch.state.some(p => p.coverPlan.ready)
+    ? "Generate a cover for each product, then approve the pose and product details."
+    : "No product has both an original photo and a pose reference.";
+  renderCompare();
+}
+function coverFrame(label, child) {
+  return el("div", {}, el("small", { textContent: label }), el("div", { className: "frame" }, child));
+}
+function renderCompare() {
+  const pending = pendingCovers().length;
+  const running = coverRun === batch;
+  $("gen-covers").disabled = running || !pending;
+  $("gen-covers").textContent = pending ? `Generate ${pending} cover${pending === 1 ? "" : "s"}` : "Generate covers";
+  $("compare").replaceChildren(...batch.state.map(p => {
+    const cov = approvedCovers[p.rowId];
+    const pose = p.coverPlan.pose ? el("img", { src: `${catalogueBase}/assets/${batch.batchId}/${p.coverPlan.pose}`, alt: "Target pose" }) :
+      el("span", { className: "hint", textContent: "No pose selected" });
+    const img = cov ? el("img", { src: `${catalogueBase}/assets/${batch.batchId}/${cov.asset}`, alt: `${p.title} cover` }) :
+      el("span", { className: "hint", textContent: "Awaiting cover" });
+    const approve = cov ? el("label", { style: "display:flex;gap:6px;align-items:center;font-size:.8rem;margin-top:6px" },
+      el("input", { type: "checkbox", checked: cov.approved, onchange: e => (cov.approved = e.target.checked) }), "Approve this cover") : null;
+    const generate = p.coverPlan.ready ? el("button", { type: "button", className: "quiet", disabled: running,
+      textContent: cov ? "Regenerate this cover" : "Generate this cover", onclick: () => generateCovers([p]) }) : null;
+    return el("figure", {}, el("div", { className: "compare-pair" }, coverFrame("Target pose", pose), coverFrame("Generated cover", img)),
+      el("figcaption", { textContent: p.title }, el("small", { textContent: p.coverPlan.poseSource })), approve, generate);
+  }));
+}
+async function generateCovers(rows) {
+  if (!rows.length || coverRun === batch) return;
+  const productLabel = rows.length === 1 ? rows[0].title : `${rows.length} products`;
+  if (!confirm(`Generate covers for ${productLabel}? Per product, this uses up to 2 OpenAI image edits and 3 vision checks.`)) return;
+  const currentBatch = batch;
+  coverRun = currentBatch;
+  const issues = [];
+  let made = 0;
+  renderCompare();
+  try {
+    for (const [i, p] of rows.entries()) {
+      if (batch !== currentBatch) return;
+      $("cover-status").textContent = `Generating and checking cover ${i + 1} of ${rows.length}: ${p.title}.`;
+      try {
+        const response = await catalogueFetch("/api/covers", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ batchId: currentBatch.batchId, rowIds: [p.rowId] }) });
+        const data = await response.json();
+        if (batch !== currentBatch) return;
+        if (!response.ok) throw new Error(data.error || "Cover generation failed.");
+        for (const c of data.covers) {
+          approvedCovers[c.rowId] = { asset: c.asset, approved: false };
+          made++;
+        }
+        issues.push(...data.issues);
+        renderCompare();
+      } catch (error) {
+        issues.push(`P${p.rowId.slice(1)}: ${error.message}`);
+      }
+    }
+    $("cover-status").textContent = [`${made} cover${made === 1 ? "" : "s"} ready for approval.`, ...issues].join(" ");
+  } finally {
+    if (coverRun === currentBatch) coverRun = null;
+    if (batch === currentBatch) renderCompare();
+  }
+}
+$("gen-covers").addEventListener("click", () => generateCovers(pendingCovers()));
+
+/* ---------- bulk stock ---------- */
+function renderScopes() {
+  const opts = [["all", "All variants in this batch"]];
+  for (const p of batch.state) {
+    opts.push([`p:${p.rowId}`, `P${p.rowId.slice(1)} — all colors`]);
+    for (const c of p.colors) opts.push([`c:${p.rowId}|${c.name}`, `P${p.rowId.slice(1)} — ${c.name}`]);
+  }
+  opts.push(["sel", "Selected sizes"]);
+  $("bulk-scope").replaceChildren(...opts.map(([v, t]) => el("option", { value: v, textContent: t })));
+}
+function scopeTargets(scope) {
+  const v = variants();
+  if (scope === "all") return v;
+  if (scope === "sel") return v.filter(x => x.s.selected);
+  if (scope.startsWith("p:")) return v.filter(x => x.p.rowId === scope.slice(2));
+  return v.filter(x => `${x.p.rowId}|${x.c.name}` === scope.slice(2));
+}
+function showPlan(changes, notes) {
+  const v = variants();
+  const before = v.reduce((n, x) => n + (x.s.qty ?? 0), 0);
+  const after = before + changes.reduce((n, ch) => n + ch.to - (ch.x.s.qty ?? 0), 0);
+  const box = $("stock-plan");
+  box.replaceChildren(el("div", { className: "box" },
+    el("p", { textContent: `${changes.length} size${changes.length === 1 ? "" : "s"} will change · total ${before} → ${after} units` }),
+    changes.length ? el("table", {}, el("tbody", {}, ...changes.slice(0, 60).map(ch => el("tr", {},
+      el("td", { textContent: `P${ch.x.p.rowId.slice(1)} · ${ch.x.c.name} · ${ch.x.s.size}` }),
+      el("td", { className: "num", textContent: `${ch.x.s.qty ?? "blank"} → ${ch.to === 0 ? "0 (out of stock)" : ch.to}` }))))) : null,
+    notes.length ? el("ul", { className: "list" }, ...notes.map(n => el("li", { className: n.error ? "err" : "", textContent: n.text }))) : null,
+    el("div", { className: "actions" },
+      el("button", { textContent: `Apply to ${changes.length}`, disabled: !changes.length, onclick: () => {
+        for (const ch of changes) ch.x.s.qty = ch.to;
+        for (const ch of changes) { const n = document.querySelector(`[data-qty="${CSS.escape(ch.x.key)}"]`); if (n) n.value = ch.to; }
+        box.replaceChildren(); updateSummary(); $("review-status").textContent = `Stock updated for ${changes.length} sizes.`;
+      } }),
+      el("button", { className: "line", textContent: "Cancel", onclick: () => box.replaceChildren() }))));
+}
+$("bulk-preview").addEventListener("click", () => {
+  let qty;
+  try { qty = parseQty($("bulk-qty").value); } catch (e) { return showPlan([], [{ error: true, text: e.message }]); }
+  if (qty === null) return showPlan([], [{ text: "Quantity is blank — nothing will change." }]);
+  const targets = scopeTargets($("bulk-scope").value);
+  if (!targets.length) return showPlan([], [{ error: true, text: "No sizes in that scope (tick sizes first for 'Selected sizes')." }]);
+  showPlan(targets.filter(x => x.s.qty !== qty).map(x => ({ x, to: qty })), []);
+});
+$("paste-preview").addEventListener("click", () => {
+  const v = variants();
+  const byKey = new Map(v.map(x => [`${x.p.rowId}|${x.c.name.toLowerCase()}|${x.s.size.toLowerCase()}`, x]));
+  const lines = $("paste").value.split(/\r?\n/).map((t, i) => ({ line: i + 1, t: t.trim() })).filter(l => l.t);
+  const parsed = [], notes = [];
+  for (const l of lines) {
+    const cells = (l.t.includes("\t") ? l.t.split("\t") : l.t.split(",")).map(s => s.trim());
+    if (cells.length !== 4) { notes.push({ error: true, text: `Line ${l.line}: use row, color, size, qty — "${l.t}"` }); continue; }
+    const rowId = "p" + cells[0].replace(/^p/i, "");
+    parsed.push({ ...l, key: `${rowId}|${cells[1].toLowerCase()}|${cells[2].toLowerCase()}`, qty: cells[3] });
+  }
+  const counts = parsed.reduce((m, p) => m.set(p.key, (m.get(p.key) || 0) + 1), new Map());
+  const changes = [];
+  for (const p of parsed) {
+    if (counts.get(p.key) > 1) { notes.push({ error: true, text: `Line ${p.line}: duplicate row for the same product, color and size — "${p.t}"` }); continue; }
+    const x = byKey.get(p.key);
+    if (!x) { notes.push({ error: true, text: `Line ${p.line}: no such product/color/size in this batch — "${p.t}"` }); continue; }
+    let q;
+    try { q = parseQty(p.qty); } catch (e) { notes.push({ error: true, text: `Line ${p.line}: ${e.message}` }); continue; }
+    if (q === null) { notes.push({ text: `Line ${p.line}: blank quantity — no update` }); continue; }
+    if (q !== x.s.qty) changes.push({ x, to: q });
+  }
+  showPlan(changes, notes);
+});
+
+/* ---------- 3. export ---------- */
+function exportIssues() {
+  const problems = [], warnings = [];
+  const titles = new Map();
+  const blocked = [batch.seller.name, ...batch.seller.domains];
+  for (const p of batch.state) {
+    const L = `P${p.rowId.slice(1)}`;
+    const title = p.title.trim().toLowerCase();
+    const first = titles.get(title);
+    if (first) warnings.push(`${L}: Same title as ${first}. Give the products distinct titles in Review so Admin can import both.`);
+    else if (title) titles.set(title, L);
+    for (const [label, value] of [["title", p.title], ["description", p.description]]) {
+      if (!value.trim()) problems.push(`${L}: ${label} is empty.`);
+      if (/[<>@]|https?:|www\.|\b(?:[\w-]+\.)+(?:com|in|net|org|shop|store)\b/i.test(value)) problems.push(`${L}: ${label} contains a link or contact detail.`);
+      if (blocked.some(t => containsTerm(value, t))) problems.push(`${L}: ${label} contains the seller's name or domain.`);
+    }
+    for (const c of p.colors) {
+      const kept = c.photos.filter(ph => ph.keep);
+      if (!kept.length) problems.push(`${L} ${c.name}: keep at least one photo.`);
+      else if (c.generated.includes(kept[0].asset)) problems.push(`${L} ${c.name}: the main photo must be an original, not an AI view.`);
+      if (kept.length > MAX_PHOTOS_PER_COLOR) {
+        problems.push(`${L} ${c.name}: ${kept.length} photos selected. Keep at most ${MAX_PHOTOS_PER_COLOR}.`);
+      }
+      if (!normHex(c.swatch || "")) problems.push(`${L} ${c.name}: choose a swatch color.`);
+      const blank = c.sizes.filter(s => s.qty === null).length;
+      if (blank) warnings.push(`${L} ${c.name}: ${blank} size${blank === 1 ? "" : "s"} without stock — exported as 0 (out of stock).`);
+    }
+  }
+  return { problems, warnings };
+}
+$("to-export").addEventListener("click", () => {
+  const { problems, warnings } = exportIssues();
+  const v = variants();
+  const notices = [problems.length
+    ? el("ul", { className: "list" }, ...problems.map(t => el("li", { className: "err", textContent: t })))
+    : el("p", { className: "hint", textContent: `Ready: ${batch.state.length} products, ${v.length} variants. Imports are saved as drafts under ${batch.storeCategory}.` })];
+  if (warnings.length) notices.push(el("ul", { className: "list" }, ...warnings.map(t => el("li", { textContent: t }))));
+  $("checklist").replaceChildren(el("table", {}, el("tbody", {},
+    ...batch.state.map(p => el("tr", {},
+      el("td", { textContent: `P${p.rowId.slice(1)} · ${p.title}` }),
+      el("td", { className: "num", textContent: usd(p.salePrice ?? p.regularPrice) + (p.salePrice ? ` (was ${usd(p.regularPrice)})` : "") }),
+      el("td", { textContent: `${p.colors.length} colors · ${p.colors.reduce((n, c) => n + c.sizes.length, 0)} variants · ${p.colors.reduce((n, c) => n + c.sizes.reduce((m, s) => m + (s.qty ?? 0), 0), 0)} units` }),
+      el("td", {}, el("span", { className: "pill " + (approvedCovers[p.rowId]?.approved ? "ok" : ""), textContent: approvedCovers[p.rowId]?.approved ? "Cover approved" : "Add cover in Admin" })))))),
+    ...notices);
+  $("grouped").disabled = Boolean(problems.length);
+  clearGroupedDownloads();
+  updateZipFormatHint();
+  $("export-step").hidden = false;
+  setStep(3);
+});
+$("back-review").addEventListener("click", () => { $("export-step").hidden = true; setStep(2); $("review-step").scrollIntoView({ behavior: "smooth" }); });
+
+$("intake").addEventListener("click", () => {
+  const intake = { createdAt: new Date().toISOString(), seller: { id: batch.seller.id, name: batch.seller.name }, category: batch.category, storeCategory: batch.storeCategory,
+    products: batch.intake.map(r => ({ rowId: r.rowId, sourceUrl: r.sourceUrl, regularPriceCents: r.regularPrice, salePriceCents: r.salePrice, poseReference: r.poseSource,
+      title: batch.state.find(p => p.rowId === r.rowId)?.title ?? null })) };
+  download("hittica-private-intake.json", JSON.stringify(intake, null, 2) + "\n", "application/json");
+});
+
+function groupedManifest(products) {
+  return JSON.stringify({ version: 2, products }, null, 2);
+}
+
+// The stored ZIP has a 22-byte footer, 76 bytes of headers per entry and two copies of each name.
+function storedEntrySize(path, dataLength) {
+  return 76 + 2 * new TextEncoder().encode(path).length + dataLength;
+}
+
+async function makeGroupedPackages(compatibilityMode) {
+  const { problems } = exportIssues();
+  if (problems.length) throw new Error(problems[0]);
+  const maxBytes = 20 * 1024 * 1024;
+  const maxProducts = compatibilityMode ? 5 : config.limits.products;
+  const maxFiles = compatibilityMode ? 300 : Infinity;
+  const packages = [];
+  let files = {};
+  let products = [];
+  let imageBytes = 0;
+  let imageCount = 0;
+  const finishPackage = () => {
+    files["products.json"] = groupedManifest(products);
+    packages.push(makeZip(files));
+    files = {};
+    products = [];
+    imageBytes = 0;
+    imageCount = 0;
+  };
+  const fits = (entry, assetBytes, assetCount) =>
+    products.length < maxProducts && imageCount + assetCount + 1 <= maxFiles &&
+    22 + imageBytes + assetBytes +
+      storedEntrySize("products.json", new Blob([groupedManifest([...products, entry])]).size) <= maxBytes;
+  const fetchAsset = async name => {
+    const r = await catalogueFetch(`/assets/${batch.batchId}/${encodeURIComponent(name)}`);
+    if (!r.ok) throw new Error("A prepared photo expired. Prepare the batch again.");
+    return new Uint8Array(await r.arrayBuffer());
+  };
+  for (const p of batch.state) {
+    const productFiles = {};
+    const source = batch.intake.find(r => r.rowId === p.rowId);
+    const entry = {
+      importId: await sha256hex(sourceIdentity(new URL(source.sourceUrl))), brand: "Hittica", name: p.title.trim(), category: batch.storeCategory,
+      currency: "USD", priceCents: p.salePrice ?? p.regularPrice, compareAtPriceCents: p.salePrice ? p.regularPrice : null,
+      shortDescription: p.description.trim(), fullDescription: (p.fullDescription || "").trim(), material: (p.material || "").trim(),
+      status: "DRAFT", cover: null, colors: []
+    };
+    const cov = approvedCovers[p.rowId];
+    if (cov?.approved) { const path = `images/${p.rowId}-cover.jpg`; productFiles[path] = await fetchAsset(cov.asset); entry.cover = path; }
+    for (const c of p.colors) {
+      const gallery = [];
+      for (const ph of c.photos.filter(ph => ph.keep)) { const path = "images/" + ph.asset; productFiles[path] = await fetchAsset(ph.asset); gallery.push(path); }
+      entry.colors.push({ name: c.name, swatch: normHex(c.swatch), variants: c.sizes.map(s => ({ size: s.size, stockQty: s.qty ?? 0 })), gallery });
+    }
+    const assets = Object.entries(productFiles);
+    const assetBytes = assets.reduce((total, [path, bytes]) => total + storedEntrySize(path, bytes.length), 0);
+    if (!fits(entry, assetBytes, assets.length) && products.length) finishPackage();
+    if (!fits(entry, assetBytes, assets.length)) {
+      throw new Error(`${p.title} exceeds the upload limit on its own. Keep fewer gallery photos and try again.`);
+    }
+    Object.assign(files, productFiles);
+    imageBytes += assetBytes;
+    imageCount += assets.length;
+    products.push(entry);
+  }
+  if (products.length) finishPackage();
+  return packages;
+}
+function clearGroupedDownloads() {
+  $("grouped-parts").replaceChildren();
+  $("grouped-parts").hidden = true;
+  status("export-status", "");
+}
+function updateZipFormatHint() {
+  const count = batch.state.length;
+  const compat = $("zip-format").value === "5";
+  const packaging = compat && count > 5 ? " Download and upload each ZIP separately." : "";
+  $("zip-format-hint").textContent = `${count} products in this batch.${packaging} Each ZIP is limited to 20 MiB.`;
+  $("grouped").textContent = compat && count > 5 ? "Prepare ZIP downloads" : "Download product ZIP";
+}
+$("zip-format").addEventListener("change", () => {
+  clearGroupedDownloads();
+  if (batch) updateZipFormatHint();
+});
+$("grouped").addEventListener("click", async () => {
+  const button = $("grouped");
+  clearGroupedDownloads();
+  button.disabled = true;
+  $("zip-format").disabled = true;
+  $("back-review").disabled = true;
+  status("export-status", "Preparing ZIP download. Keep this page open.");
+  try {
+    const packages = await makeGroupedPackages($("zip-format").value === "5");
+    if (packages.length === 1) {
+      download("hittica-grouped-products.zip", packages[0], "application/zip");
+      status("export-status", "ZIP downloaded. Preview and import it in Hittica Admin.");
+    } else {
+      packages.forEach((zip, index) => {
+        const part = index + 1;
+        const button = el("button", { className: "line", type: "button", textContent: `Download ZIP ${part} of ${packages.length}` });
+        button.addEventListener("click", () => download(`hittica-grouped-products-part-${part}.zip`, zip, "application/zip"));
+        $("grouped-parts").append(button);
+      });
+      $("grouped-parts").hidden = false;
+      status("export-status", "Download and import each ZIP separately in Hittica Admin.");
+    }
+  } catch (e) { status("export-status", e.message, true); }
+  finally {
+    button.disabled = false;
+    $("zip-format").disabled = false;
+    $("back-review").disabled = false;
+  }
+});
+
+function download(name, data, type) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = el("a", { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) { crc ^= byte; for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0); }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+/* Stored (uncompressed) ZIP — the format the Hittica importer accepts. */
+function makeZip(files) {
+  const parts = [], directory = [], encoder = new TextEncoder();
+  let offset = 0, directorySize = 0;
+  for (const [path, content] of Object.entries(files)) {
+    const name = encoder.encode(path);
+    const data = content instanceof Uint8Array ? content : encoder.encode(content);
+    const crc = crc32(data);
+    const header = new DataView(new ArrayBuffer(30));
+    header.setUint32(0, 0x04034b50, true); header.setUint16(4, 20, true); header.setUint16(12, 33, true);
+    header.setUint32(14, crc, true); header.setUint32(18, data.length, true); header.setUint32(22, data.length, true); header.setUint16(26, name.length, true);
+    parts.push(header.buffer, name, data);
+    const central = new DataView(new ArrayBuffer(46));
+    central.setUint32(0, 0x02014b50, true); central.setUint16(4, 20, true); central.setUint16(6, 20, true); central.setUint16(14, 33, true);
+    central.setUint32(16, crc, true); central.setUint32(20, data.length, true); central.setUint32(24, data.length, true);
+    central.setUint16(28, name.length, true); central.setUint32(42, offset, true);
+    directory.push(central.buffer, name);
+    directorySize += 46 + name.length;
+    offset += 30 + name.length + data.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, directory.length / 2, true); end.setUint16(10, directory.length / 2, true);
+  end.setUint32(12, directorySize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...directory, end.buffer]);
+}
+
+loadConfig().catch(e => {
+  $("seller").disabled = true;
+  $("category").disabled = true;
+  $("check").disabled = true;
+  status("prepare-status", e.message, true);
+});
+</script>

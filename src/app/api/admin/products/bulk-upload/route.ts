@@ -1,12 +1,13 @@
 import { after } from "next/server";
-import { expireTags, withAdmin } from "@/lib/admin/api";
+import { expireTags } from "@/lib/admin/api";
+import { withCatalogueImporter } from "@/lib/admin/catalogue-import-auth.server";
 import { createAllocator, importRow, parseWorkbook, type RowResult } from "@/lib/admin/bulk-import.server";
 import { importGrouped, MAX_GROUPED_BYTES, parseGroupedUpload, previewGrouped } from "@/lib/admin/grouped-import.server";
 import { fail, json } from "@/lib/http";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
-async function readUpload(req: Request) {
+async function readUpload(req: Request, staff: boolean) {
   let form: FormData;
   try {
     form = await req.formData();
@@ -27,6 +28,7 @@ async function readUpload(req: Request) {
       })),
     };
   }
+  if (staff) throw new Error("Choose a grouped ZIP from Listing Preparation.");
   if (!/\.xlsx$/i.test(file.name)) throw new Error("Choose an .xlsx workbook or a grouped .zip file.");
   if (file.size > MAX_FILE_BYTES) throw new Error("The workbook is larger than 5 MB.");
   const { rows, invalid, duplicates } = await parseWorkbook(await file.arrayBuffer());
@@ -59,12 +61,12 @@ async function readUpload(req: Request) {
  *                             Streaming keeps long imports alive behind Nginx's 60 s proxy timeout.
  */
 export async function POST(req: Request) {
-  return withAdmin(async () => {
+  return withCatalogueImporter(req, async (staff) => {
     const mode = new URL(req.url).searchParams.get("mode") === "import" ? "import" : "preview";
 
     let parsed;
     try {
-      parsed = await readUpload(req);
+      parsed = await readUpload(req, staff);
     } catch (err) {
       return fail(err instanceof Error ? err.message : "Couldn't read the product upload.", 422);
     }

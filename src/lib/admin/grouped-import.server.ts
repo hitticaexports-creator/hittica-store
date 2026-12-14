@@ -7,8 +7,10 @@ import { normalizeHex } from "@/lib/swatch";
 import type { ProductCategory } from "@/generated/prisma/enums";
 
 export const MAX_GROUPED_BYTES = 20 * 1024 * 1024;
-const MAX_PRODUCTS = 5;
+const MAX_PRODUCTS = 10;
+const MAX_COLORS = 20;
 const MAX_PHOTOS = 12;
+const MAX_ARCHIVE_ENTRIES = 1 + MAX_PRODUCTS * (1 + MAX_COLORS * MAX_PHOTOS);
 
 /** v2 exports store exact stock per size; v1 stores a color total that is split across sizes. */
 type ImportColor = { name: string; sizes: string[]; stock: number; perSize: number[] | null; photos: string[]; swatch: string | null };
@@ -62,7 +64,7 @@ function readArchive(file: ArrayBuffer) {
     const plainSize = bytes.readUInt32LE(offset + 22);
     const nameLength = bytes.readUInt16LE(offset + 26);
     const start = offset + 30 + nameLength + bytes.readUInt16LE(offset + 28);
-    if (flags || compression || size !== plainSize || start + size > bytes.length || files.size >= 300) {
+    if (flags || compression || size !== plainSize || start + size > bytes.length || files.size >= MAX_ARCHIVE_ENTRIES) {
       throw new Error("Use the original ZIP exported by Hittica Listing Preparation.");
     }
     const name = bytes.toString("utf8", offset + 30, offset + 30 + nameLength);
@@ -138,7 +140,7 @@ function readProduct(value: unknown, row: number, files: Map<string, Buffer>, ve
   const full = checkedText(value.fullDescription, 4000, "Full description", 0);
   const material = checkedText(value.material, 120, "Material", 0) || null;
   const description = (full ? (full.includes(short) ? full : `${short}\n\n${full}`) : short).slice(0, 4000);
-  if (!Array.isArray(value.colors) || !value.colors.length || value.colors.length > 20) {
+  if (!Array.isArray(value.colors) || !value.colors.length || value.colors.length > MAX_COLORS) {
     throw new Error("The product needs one to twenty colors.");
   }
   const colorNames = new Set<string>();
@@ -202,7 +204,7 @@ export async function parseGroupedUpload(file: ArrayBuffer) {
   const version = manifest.version;
   if ((version !== 1 && version !== 2) || !Array.isArray(manifest.products) ||
     !manifest.products.length || manifest.products.length > MAX_PRODUCTS) {
-    throw new Error("Choose a supported grouped ZIP with one to five products.");
+    throw new Error(`Choose a supported grouped ZIP with 1 to ${MAX_PRODUCTS} products.`);
   }
   const rows: GroupedProduct[] = [];
   const invalid: RowIssue[] = [];

@@ -286,11 +286,18 @@ test("zip: an unreferenced image, a missing image and a wrong schema are fatal o
   assert.match(missing.invalid[0].reason, /missing/);
   await assert.rejects(parseB2BUpload(zip({ "b2b.json": JSON.stringify({ schema: "other", version: 1, products: [] }) })), /wrong schema/);
   await assert.rejects(parseB2BUpload(zip({ "b2b.json": manifest([product(1)], { extra: true }), "images/p1-hero.jpg": jpeg(640, 850) })), /unexpected fields/);
-  await assert.rejects(parseB2BUpload(zip({ "b2b.json": manifest([]) })), /one to five/);
+  await assert.rejects(parseB2BUpload(zip({ "b2b.json": manifest([]) })), /1 to 10/);
 });
 
-test("zip: more than five products is refused", async () => {
-  const six = Array.from({ length: 6 }, (_, i) => product(i + 1));
-  const images = Object.fromEntries(six.map((_, i) => [`images/p${i + 1}-hero.jpg`, jpeg(640, 850)]));
-  await assert.rejects(parseB2BUpload(zip({ "b2b.json": manifest(six), ...images })), ArchiveError);
+test("zip: ten listings are accepted and eleven are refused", async () => {
+  const products = Array.from({ length: 10 }, (_, i) => product(i + 1));
+  const images = Object.fromEntries(products.map((_, i) => [`images/p${i + 1}-hero.jpg`, jpeg(640, 850)]));
+  const result = await parseB2BUpload(zip({ "b2b.json": manifest(products), ...images }));
+  assert.equal(result.rows.length, 10);
+  assert.equal(result.invalid.length, 0);
+  await assert.rejects(parseB2BUpload(zip({
+    "b2b.json": manifest([...products, product(11)]),
+    ...images,
+    "images/p11-hero.jpg": jpeg(640, 850),
+  })), ArchiveError);
 });

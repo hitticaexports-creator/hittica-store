@@ -14,7 +14,7 @@ import { prisma } from "@/lib/prisma";
  */
 
 export const MAX_B2B_ZIP_BYTES = 20 * 1024 * 1024;
-export const MAX_B2B_PRODUCTS = 5;
+export const MAX_B2B_PRODUCTS = 10;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const B2B_IMAGE_W = 640;
 export const B2B_IMAGE_H = 850;
@@ -137,7 +137,7 @@ export async function parseB2BUpload(file: ArrayBuffer) {
   if (manifest.version !== 1) throw new ArchiveError("Unsupported B2B ZIP version. Update Hittica Listing Preparation.");
   const products = manifest.products;
   if (!Array.isArray(products) || !products.length || products.length > MAX_B2B_PRODUCTS) {
-    throw new ArchiveError("Choose a B2B ZIP with one to five products.");
+    throw new ArchiveError(`Choose a B2B ZIP with 1 to ${MAX_B2B_PRODUCTS} products.`);
   }
 
   // Every image in the archive must be referenced by exactly one product position.
