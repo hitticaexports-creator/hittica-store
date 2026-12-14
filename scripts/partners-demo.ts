@@ -9,6 +9,9 @@ import { prisma } from "../src/lib/prisma";
 import * as O from "../src/lib/portal/orders";
 import * as S from "../src/lib/portal/portal";
 import * as V from "../src/lib/portal/ventures";
+import * as F from "../src/lib/portal/finance";
+import * as SO from "../src/lib/portal/social";
+import * as AN from "../src/lib/portal/analytics";
 
 if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed demo data in production.");
 if (!(process.env.DATABASE_URL ?? "file:./dev.db").startsWith("file:./")) throw new Error("Refusing to seed a non-local database.");
@@ -38,4 +41,26 @@ async function main() {
     console.log(`${brand}: ready (${email})`);
   }
 }
-main().finally(() => prisma.$disconnect());
+/** Phase 3 records: a test invoice + payment, a signed-off month, social posts and imported figures. Idempotent per venture. */
+async function phase3() {
+  const admin = await prisma.user.findUniqueOrThrow({ where: { email: "admin@hittica.com" } });
+  const staff = { id: admin.id, role: "ADMIN" };
+  for (const k of ["a", "b"]) {
+    const founderUser = await prisma.user.findUnique({ where: { email: `founder.${k}@demo.hittica.test` } });
+    if (!founderUser) continue;
+    const m = await prisma.ventureMember.findFirstOrThrow({ where: { userId: founderUser.id } });
+    if (await prisma.invoice.count({ where: { ventureId: m.ventureId } })) { console.log(`phase 3 ${k}: exists`); continue; }
+    const inv = await F.createInvoice(staff, m.ventureId, { lines: [{ description: "Founder launch fee (demo)", quantity: 1, unitCents: 99900 }], isDemo: true });
+    await F.issueInvoice(staff, inv.id);
+    await F.recordPayment(staff, inv.id, { amountCents: 50000, currency: "USD", method: "TEST", reference: "Demo deposit", idempotencyKey: `demo-payment-${k}-000001` });
+    const period = new Date().toISOString().slice(0, 7);
+    const st = await F.prepareSettlement(staff, m.ventureId, { period, costs: [{ label: "Production (demo)", cents: 12000 }] });
+    await F.signOffSettlement(staff, st.id);
+    const post = await SO.createPost(staff, m.ventureId, { channel: "instagram", caption: "Meet the first belt from our atelier. Demo caption.", scheduledFor: new Date(Date.now() + 5 * 86400_000).toISOString() });
+    await SO.submitPost(staff, post.id);
+    await AN.importMetrics(staff, m.ventureId, "SALES", "CSV", { csv: "date,channel,orders,revenue\n2026-12-08,website,2,190.00\n2026-12-09,website,1,95.00\n2026-12-09,instagram,1,95.00\n", fileName: "demo-sales.csv" });
+    await AN.importMetrics(staff, m.ventureId, "SOCIAL", "MANUAL", { records: [{ date: "2026-12-10", channel: "instagram", followers: "240", reach: "1800", engagements: "96" }] });
+    console.log(`phase 3 ${k}: ready`);
+  }
+}
+main().then(phase3).finally(() => prisma.$disconnect());

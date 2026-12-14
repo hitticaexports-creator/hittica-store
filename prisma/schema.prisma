@@ -96,36 +96,36 @@ model User {
 }
 
 model Product {
-  id          String          @id @default(cuid())
-  slug        String          @unique
-  name        String
-  description String
-  category    ProductCategory
+  id              String          @id @default(cuid())
+  slug            String          @unique
+  name            String
+  description     String
+  category        ProductCategory
   /// Price in minor units (cents) to avoid float rounding
-  price       Int
-  compareAt   Int?
-  currency    String          @default("USD")
-  sku         String          @unique
-  stock       Int             @default(0)
+  price           Int
+  compareAt       Int?
+  currency        String          @default("USD")
+  sku             String          @unique
+  stock           Int             @default(0)
   /// Array of local image paths, e.g. ["/images/products/belt-01.jpg"]
-  images      Json            @default("[]")
+  images          Json            @default("[]")
   /// Ordered storefront gallery per color. Legacy products use images.
-  colorImages Json            @default("{}")
+  colorImages     Json            @default("{}")
   /// Approved swatch per color, e.g. {"Saddle Tan":"#A36A3A"}; shared by all sizes of that color.
-  colorSwatches Json          @default("{}")
+  colorSwatches   Json            @default("{}")
   /// Catalog Cover (640 × 850) shown in the category grid; falls back to the first image.
-  coverImage  String?
+  coverImage      String?
   /// Private deduplication key for imports from Hittica Listing Preparation.
-  groupedImportId String?     @unique
+  groupedImportId String?         @unique
   /// e.g. "Full-grain Italian calf leather"
-  material    String?
-  color       String?
+  material        String?
+  color           String?
   /// Array of available sizes, e.g. ["S","M","L"] or ["40","41","42"]
-  sizes       Json            @default("[]")
-  featured    Boolean         @default(false)
+  sizes           Json            @default("[]")
+  featured        Boolean         @default(false)
   /// Shown in the home page 3D hero showcase
-  heroFeatured Boolean        @default(false)
-  isActive    Boolean         @default(true)
+  heroFeatured    Boolean         @default(false)
+  isActive        Boolean         @default(true)
 
   orderItems OrderItem[]
   reviews    Review[]
@@ -151,13 +151,13 @@ model Order {
   items OrderItem[]
 
   /// All amounts in minor units (cents)
-  subtotal Int
-  discount Int    @default(0)
-  shipping Int    @default(0)
-  tax      Int    @default(0)
-  total    Int
+  subtotal       Int
+  discount       Int     @default(0)
+  shipping       Int     @default(0)
+  tax            Int     @default(0)
+  total          Int
   /// ISO currency the customer paid in; all amounts on this order are in its minor units
-  currency String @default("USD")
+  currency       String  @default("USD")
   /// Units of `currency` per 1 USD at checkout (USD = 1)
   exchangeRate   Float   @default(1)
   /// "STANDARD" | "EXPRESS"
@@ -348,17 +348,17 @@ model TicketReply {
 
 /// One-time email codes for passwordless sign-in and email verification.
 model EmailOtp {
-  id        String   @id @default(cuid())
-  email     String
+  id         String    @id @default(cuid())
+  email      String
   /// HMAC-SHA256 of the 6-digit code (never stored in clear)
-  codeHash  String
+  codeHash   String
   /// "LOGIN" | "VERIFY"
-  purpose   String
-  expiresAt DateTime
-  attempts  Int      @default(0)
+  purpose    String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
   /// Set once the code has been used successfully
   consumedAt DateTime?
-  createdAt DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   @@index([email, purpose])
 }
@@ -366,30 +366,30 @@ model EmailOtp {
 /// Wholesale / private-label listing. Deliberately separate from `Product`:
 /// no price, stock, SKU, variants or checkout — pricing is handled by quote only.
 model B2BProduct {
-  id            String   @id @default(cuid())
+  id             String    @id @default(cuid())
   /// SHA-256 identity from the preparation tool (private dedupe key)
-  importId      String   @unique
+  importId       String    @unique
   /// Public reference, e.g. HT-B2B-1A2B3C4D5E6F
-  reference     String   @unique
+  reference      String    @unique
   /// Stable URL slug, fixed at creation
-  slug          String   @unique
+  slug           String    @unique
   /// B2B category slug (belts … equestrian, pet-products)
-  category      String
-  subcategory   String?
-  title         String
-  summary       String
-  description   String
-  highlights    Json     @default("[]")
-  customization Json     @default("[]")
+  category       String
+  subcategory    String?
+  title          String
+  summary        String
+  description    String
+  highlights     Json      @default("[]")
+  customization  Json      @default("[]")
   /// [{ label, value }]
-  specifications Json    @default("[]")
+  specifications Json      @default("[]")
   /// Approved catalogue image path, e.g. /uploads/…jpg
-  image         String
+  image          String
   /// "DRAFT" | "PUBLISHED"
-  status        String   @default("DRAFT")
-  publishedAt   DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  status         String    @default("DRAFT")
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   enquiries B2BEnquiry[]
 
@@ -434,11 +434,11 @@ model B2BEnquiry {
 /// Hittica Partners — founder programme application (hittica.store). Free to submit;
 /// no payment is taken here. Journey: APPLIED → DISCOVERY → PROPOSAL_SENT → PROPOSAL_SIGNED → INVOICED → PAID → PORTAL_ACTIVE.
 model FounderApplication {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   /// Buyer-facing reference, e.g. HF-7K3M9Q
-  reference      String   @unique
+  reference      String    @unique
   /// Client-generated key: a retried submit returns the same record
-  idempotencyKey String   @unique
+  idempotencyKey String    @unique
   fullName       String
   email          String
   country        String
@@ -447,7 +447,7 @@ model FounderApplication {
   /// "CATALOG" | "CUSTOM" | "UNSURE"
   track          String
   /// Category slugs of interest (Json array)
-  categories     Json     @default("[]")
+  categories     Json      @default("[]")
   /// "IDEA" | "EARLY" | "SELLING"
   stage          String
   audience       String?
@@ -455,15 +455,15 @@ model FounderApplication {
   /// Privacy notice version the applicant agreed to, and when (server clock)
   consentVersion String?
   consentAt      DateTime?
-  status         String   @default("APPLIED")
+  status         String    @default("APPLIED")
   internalNote   String?
   /// [{ at, from, to, by }]
-  history        Json     @default("[]")
+  history        Json      @default("[]")
   /// True for local fixture rows so they are never mistaken for real leads
-  isTest         Boolean  @default(false)
+  isTest         Boolean   @default(false)
   ipHash         String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@index([status, createdAt])
   @@index([email, createdAt])
@@ -518,8 +518,10 @@ model PartnerRfqItem {
   @@index([rfqId])
 }
 
-/* ═════════════ Hittica Partners — Phase 2: venture portal ═════════════
- * Tenant = Venture. Every tenant table carries ventureId and is only ever read through lib/portal/access. */
+/**
+ * ═════════════ Hittica Partners — Phase 2: venture portal ═════════════
+ * Tenant = Venture. Every tenant table carries ventureId and is only ever read through lib/portal/access.
+ */
 
 model Venture {
   id            String   @id @default(cuid())
@@ -531,7 +533,11 @@ model Venture {
   isDemo        Boolean  @default(false)
   createdAt     DateTime @default(now())
 
-  members VentureMember[]
+  members       VentureMember[]
+  invoices      Invoice[]
+  settlements   Settlement[]
+  socialPosts   SocialPost[]
+  importBatches ImportBatch[]
 }
 
 model VentureMember {
@@ -602,19 +608,19 @@ model Milestone {
 
 /// Branding / sample / store approvals the founder must decide.
 model Approval {
-  id         String    @id @default(cuid())
-  ventureId  String
+  id          String    @id @default(cuid())
+  ventureId   String
   /// "BRANDING" | "SAMPLE" | "STORE"
-  kind       String
-  title      String
-  detail     String?
-  documentId String?
+  kind        String
+  title       String
+  detail      String?
+  documentId  String?
   /// "PENDING" | "APPROVED" | "CHANGES_REQUESTED"
-  status     String    @default("PENDING")
-  comment    String?
+  status      String    @default("PENDING")
+  comment     String?
   decidedById String?
-  decidedAt  DateTime?
-  createdAt  DateTime  @default(now())
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
 
   @@index([ventureId, status])
 }
@@ -648,23 +654,23 @@ model VentureMessage {
 }
 
 model SupplyOrder {
-  id          String    @id @default(cuid())
-  ventureId   String
-  reference   String    @unique
+  id           String    @id @default(cuid())
+  ventureId    String
+  reference    String    @unique
   /// "SAMPLE" | "CUSTOM" | "PACKAGING" | "REORDER"
-  kind        String
+  kind         String
   /// REQUESTED → QUOTED → APPROVED → IN_PRODUCTION → READY → RECEIVED (or DECLINED / CANCELLED)
-  status      String    @default("REQUESTED")
-  brief       String
-  quoteCents  Int?
-  currency    String    @default("USD")
-  quoteNote   String?
-  quotedAt    DateTime?
+  status       String    @default("REQUESTED")
+  brief        String
+  quoteCents   Int?
+  currency     String    @default("USD")
+  quoteNote    String?
+  quotedAt     DateTime?
   approvedById String?
-  approvedAt  DateTime?
-  isDemo      Boolean   @default(false)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  approvedAt   DateTime?
+  isDemo       Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   lines SupplyOrderLine[]
 
@@ -732,15 +738,15 @@ model CustomerOrder {
 }
 
 model CustomerOrderLine {
-  id         String        @id @default(cuid())
-  order      CustomerOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  orderId    String
-  sku        String
-  name       String
-  quantity   Int
-  unitCents  Int
-  shippedQty Int           @default(0)
-  returnedQty Int          @default(0)
+  id          String        @id @default(cuid())
+  order       CustomerOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId     String
+  sku         String
+  name        String
+  quantity    Int
+  unitCents   Int
+  shippedQty  Int           @default(0)
+  returnedQty Int           @default(0)
 }
 
 model Shipment {
@@ -789,4 +795,138 @@ model ReturnLine {
   returnId    String
   orderLineId String
   quantity    Int
+}
+
+// ───────────── Partners Phase 3: finance, social, analytics ─────────────
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PART_PAID
+  PAID
+  VOID
+}
+
+/// Amounts are integer minor units in `currency`. Totals are computed server-side from `lines`.
+model Invoice {
+  id          String        @id @default(cuid())
+  ventureId   String
+  venture     Venture       @relation(fields: [ventureId], references: [id], onDelete: Cascade)
+  number      String        @unique
+  currency    String        @default("USD")
+  lines       Json
+  totalCents  Int
+  paidCents   Int           @default(0)
+  status      InvoiceStatus @default(DRAFT)
+  issuedAt    DateTime?
+  dueAt       DateTime?
+  isDemo      Boolean       @default(false)
+  createdById String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  payments    Payment[]
+
+  @@index([ventureId, status])
+}
+
+/// Manual / test records only. No card data, no provider calls. Append-only (trigger).
+model Payment {
+  id             String   @id @default(cuid())
+  ventureId      String
+  invoiceId      String
+  invoice        Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amountCents    Int
+  currency       String
+  method         String // MANUAL | TEST
+  reference      String?
+  idempotencyKey String   @unique
+  receiptNumber  String   @unique
+  isDemo         Boolean  @default(false)
+  receivedAt     DateTime
+  recordedById   String?
+  createdAt      DateTime @default(now())
+
+  @@index([ventureId])
+}
+
+enum SettlementStatus {
+  DRAFT
+  SIGNED_OFF
+}
+
+/// One per venture per calendar month. Figures are computed by the server; SIGNED_OFF rows are frozen (trigger).
+model Settlement {
+  id                 String           @id @default(cuid())
+  ventureId          String
+  venture            Venture          @relation(fields: [ventureId], references: [id], onDelete: Cascade)
+  period             String // YYYY-MM
+  currency           String
+  status             SettlementStatus @default(DRAFT)
+  grossCents         Int
+  refundsCents       Int
+  costs              Json
+  costsCents         Int
+  reserveBps         Int
+  reserveCents       Int
+  distributableCents Int
+  hitticaCents       Int
+  founderCents       Int
+  roundingNote       String?
+  isDemo             Boolean          @default(false)
+  preparedById       String?
+  signedOffById      String?
+  signedOffAt        DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@unique([ventureId, period])
+}
+
+model SocialPost {
+  id           String    @id @default(cuid())
+  ventureId    String
+  venture      Venture   @relation(fields: [ventureId], references: [id], onDelete: Cascade)
+  channel      String
+  caption      String
+  scheduledFor DateTime
+  status       String    @default("DRAFT") // DRAFT | IN_REVIEW | APPROVED | CHANGES_REQUESTED | POSTED
+  comment      String?
+  decidedAt    DateTime?
+  isDemo       Boolean   @default(false)
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([ventureId, scheduledFor])
+}
+
+model ImportBatch {
+  id          String        @id @default(cuid())
+  ventureId   String
+  venture     Venture       @relation(fields: [ventureId], references: [id], onDelete: Cascade)
+  kind        String // SALES | ADS | SOCIAL
+  source      String // CSV | MANUAL
+  fileName    String?
+  rowCount    Int
+  isDemo      Boolean       @default(false)
+  createdById String?
+  createdAt   DateTime      @default(now())
+  points      MetricPoint[]
+
+  @@index([ventureId, kind])
+}
+
+/// One value per day/channel/metric. Money metrics are minor units; everything else is a whole count.
+model MetricPoint {
+  id        String      @id @default(cuid())
+  ventureId String
+  batchId   String
+  batch     ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  kind      String
+  date      DateTime
+  channel   String
+  metric    String
+  value     Int
+
+  @@index([ventureId, kind, date])
 }

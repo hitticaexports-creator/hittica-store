@@ -7,7 +7,7 @@ import { Suspense } from "react";
 
 const ITEMS = [
   ["/portal", "Overview"], ["/portal/approvals", "Approvals"], ["/portal/documents", "Documents"], ["/portal/messages", "Messages"],
-  ["/portal/supply", "Supply"], ["/portal/stock", "Stock"], ["/portal/orders", "Orders"],
+  ["/portal/supply", "Supply"], ["/portal/stock", "Stock"], ["/portal/orders", "Orders"], ["/portal/billing", "Billing"], ["/portal/settlements", "Settlements"], ["/portal/social", "Social"], ["/portal/analytics", "Analytics"],
 ] as const;
 
 function Item({ href, label }: { href: string; label: string }) {

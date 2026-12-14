@@ -5,6 +5,9 @@ import { actorOrThrow } from "@/lib/portal/session";
 import * as S from "@/lib/portal/portal";
 import * as O from "@/lib/portal/orders";
 import * as V from "@/lib/portal/ventures";
+import * as F from "@/lib/portal/finance";
+import * as SO from "@/lib/portal/social";
+import * as AN from "@/lib/portal/analytics";
 import { dollarsToCents } from "@/lib/admin/api";
 
 /*
@@ -69,3 +72,48 @@ export const shipAction = async (orderId: string, fd: FormData) =>
   });
 export const returnStepAction = async (id: string, step: "receive" | "restock" | "reject", fd?: FormData) =>
   run((a) => (step === "receive" ? O.receiveReturn(a, id, fd ? dollarsToCents(s(fd, "refund")) || undefined : undefined) : step === "restock" ? O.restockReturn(a, id) : O.rejectReturn(a, id)));
+
+/* ───── finance (ADMIN or FINANCE; the services enforce it) ───── */
+export const createInvoiceAction = async (ventureId: string, fd: FormData) =>
+  run((a) => F.createInvoice(a, ventureId, { currency: s(fd, "currency") || undefined, dueAt: s(fd, "dueAt") || null, lines: rows(s(fd, "lines")).map(([description, qty, price]) => ({ description, quantity: Number(qty) as number, unitCents: dollarsToCents(price) ?? NaN })) }).then(() => "Invoice drafted."));
+export const issueInvoiceAction = async (id: string) => run((a) => F.issueInvoice(a, id).then(() => "Invoice issued."));
+export const voidInvoiceAction = async (id: string) => run((a) => F.voidInvoice(a, id).then(() => "Invoice voided."));
+export const recordPaymentAction = async (invoiceId: string, fd: FormData) =>
+  run((a) => F.recordPayment(a, invoiceId, { amountCents: dollarsToCents(s(fd, "amount")) ?? NaN, currency: s(fd, "currency"), method: s(fd, "method"), reference: s(fd, "reference"), idempotencyKey: s(fd, "key"), receivedAt: s(fd, "receivedAt") || null }).then((r) => (r.replayed ? "Already recorded (same request): receipt " : "Recorded. Receipt ") + r.payment.receiptNumber));
+export const reconcileAction = async (ventureId: string) => run((a) => F.reconcileInvoices(a, ventureId).then((r) => `Checked ${r.checked} invoices; ${r.fixed.length} corrected.`));
+export const prepareSettlementAction = async (ventureId: string, fd: FormData) =>
+  run((a) => F.prepareSettlement(a, ventureId, { period: s(fd, "period"), reserveBps: Math.round(Number(s(fd, "reserve") || "10") * 100), costs: rows(s(fd, "costs")).map(([label, amt]) => ({ label, cents: dollarsToCents(amt) ?? NaN })) }).then(() => "Settlement drafted."));
+export const signOffAction = async (id: string) => run((a) => F.signOffSettlement(a, id).then(() => "Signed off. This records the agreed split; no payout is made."));
+
+/* ───── social calendar ───── */
+export const createPostAction = async (ventureId: string, fd: FormData) => run((a) => SO.createPost(a, ventureId, { channel: s(fd, "channel"), caption: s(fd, "caption"), scheduledFor: s(fd, "scheduledFor") }).then(() => "Post drafted."));
+export const editPostAction = async (id: string, fd: FormData) => run((a) => SO.editPost(a, id, { caption: s(fd, "caption"), scheduledFor: s(fd, "scheduledFor") }).then(() => "Saved."));
+export const submitPostAction = async (id: string) => run((a) => SO.submitPost(a, id).then(() => "Sent for approval."));
+export const markPostedAction = async (id: string) => run((a) => SO.markPosted(a, id).then(() => "Marked as posted."));
+export const decidePostAction = async (id: string, decision: "APPROVED" | "CHANGES_REQUESTED", fd: FormData) => run((a) => SO.decidePost(a, id, decision, s(fd, "comment")).then(() => "Saved."));
+
+/* ───── analytics import ───── */
+export const importCsvAction = async (ventureId: string, kind: AN.Kind, fd: FormData): Promise<Result> => {
+  try {
+    const f = fd.get("file");
+    if (!(f instanceof File) || f.size === 0) return { ok: false, error: "Choose a CSV file." };
+    if (f.size > AN.MAX_CSV_BYTES) return { ok: false, error: "File is larger than 512 KB." };
+    const r = await AN.importMetrics(await actorOrThrow(), ventureId, kind, "CSV", { csv: await f.text(), fileName: f.name });
+    return r.ok ? { ok: true, message: `Imported ${r.rows} rows.` } : { ok: false, error: `${r.total} problem(s), nothing imported. ${r.errors.map((e) => (e.row ? `Row ${e.row}: ` : "") + e.message).join(" · ")}` };
+  } catch (e) {
+    if (e instanceof PortalError) return { ok: false, error: e.message };
+    console.error("[portal]", e);
+    return { ok: false, error: "Something went wrong. Please try again." };
+  }
+};
+export const manualMetricAction = async (ventureId: string, kind: AN.Kind, fd: FormData): Promise<Result> => {
+  try {
+    const rec = Object.fromEntries(AN.KINDS[kind].columns.map((c) => [c, s(fd, c)]));
+    const r = await AN.importMetrics(await actorOrThrow(), ventureId, kind, "MANUAL", { records: [rec] });
+    return r.ok ? { ok: true, message: "Saved." } : { ok: false, error: r.errors.map((e) => e.message).join(" · ") };
+  } catch (e) {
+    if (e instanceof PortalError) return { ok: false, error: e.message };
+    console.error("[portal]", e);
+    return { ok: false, error: "Something went wrong. Please try again." };
+  }
+};

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
-const TABS = [["", "Overview"], ["/work", "Approvals & documents"], ["/supply", "Supply orders"], ["/fulfilment", "Stock & orders"]] as const;
+const TABS = [["", "Overview"], ["/work", "Approvals & documents"], ["/supply", "Supply orders"], ["/fulfilment", "Stock & orders"], ["/finance", "Finance"], ["/social", "Social"], ["/analytics", "Analytics"]] as const;
 const tab = "whitespace-nowrap px-3 py-3 font-display text-[10px] uppercase tracking-[0.22em]";
 
 async function Tabs({ params }: { params: Promise<{ id: string }> }) {
