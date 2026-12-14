@@ -7,7 +7,7 @@ Branch `feature/hittica-partners-phase1` (worktree `.claude/worktrees/hittica-pa
 - [x] **Phase 1** — partner site, host isolation, founder application + multi-SKU RFQ (persisted), admin queue, retail footer strip (off)
 - [x] **Phase 2** (`e157376`) — portal sign-in + tenant isolation; milestones/approvals/documents; stock + movements; supply-order quote/approval/history; partial shipments; customer orders + returns (separate); messages; admin workflows; scoped status link (see below)
 - [x] **Phase 3** (`ce33409`) — invoices/receipts, manual/test payments, 50:50 settlements, social calendar, CSV/manual analytics, adapter boundary (see below)
-- [ ] **Phase 4** — verified staging; release / DNS / canonical decision
+- [~] **Phase 4** — local rehearsal complete (see `partners-release-state.md`); live cutover pending the owner: release decision, hostnames, redirect flag, prod-DB migration copy check
 
 ## How it is isolated
 - One Next app, two surfaces. `src/proxy.ts` → `surface()`: on a partner host, clean URLs (`/founders`) are rewritten to `/partners/*`; staff paths (`/admin`, `/login`, `/api/admin|auth|partners`) pass through; **everything else (all retail paths) is 404, never a redirect**. Retail hosts answer 404 on `/partners/*`.
