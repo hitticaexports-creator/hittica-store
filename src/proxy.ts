@@ -4,6 +4,7 @@ import { CATALOGUE_PREPARATION, isCatalogueEndpoint } from "@/lib/catalogue-acce
 import {
   PARTNER_PREFIX,
   isPartnerHost,
+  partnerHosts,
   isPartnerRoute,
   isPassthrough,
   requestHost,
@@ -87,6 +88,12 @@ export async function proxy(req: NextRequest) {
 
   const switchingToAdmin = pathname === "/login" && searchParams.get("reason") === "admin";
   if ((pathname === "/login" || pathname === "/register") && token && !switchingToAdmin) {
+    // Founders belong on the partner host: keep them on the host that serves the portal, never on retail /account.
+    if (token.role === "FOUNDER") {
+      const host = partnerHosts()[0];
+      const port = host.endsWith("localhost") && req.nextUrl.port ? `:${req.nextUrl.port}` : "";
+      return NextResponse.redirect(`${req.nextUrl.protocol}//${host}${port}/portal`);
+    }
     const home = token.role === "CATALOGUE_STAFF" ? CATALOGUE_PREPARATION : "/account";
     return NextResponse.redirect(new URL(home, req.url));
   }

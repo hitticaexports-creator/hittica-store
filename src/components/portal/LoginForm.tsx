@@ -1,6 +1,6 @@
 "use client";
 
-import { signIn } from "next-auth/react";
+import { getSession, signIn, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { btnInk, field, label } from "@/components/partners/styles";
@@ -15,7 +15,10 @@ export default function LoginForm() {
     const f = new FormData(e.currentTarget);
     const res = await signIn("credentials", { email: String(f.get("email")), password: String(f.get("password")), redirect: false });
     setBusy(false);
-    if (res?.ok && !res.error) { router.push("/portal"); router.refresh(); } else setErr("That email and password don't match a founder account.");
+    if (!res?.ok || res.error) return setErr("That email and password don't match a founder account.");
+    // Founder accounts only: a retail account that signs in here must not be left half signed in on this host.
+    if ((await getSession())?.user?.role !== "FOUNDER") { await signOut({ redirect: false }); return setErr("That email and password don't match a founder account."); }
+    router.push("/portal"); router.refresh();
   }
   return (
     <form onSubmit={onSubmit} className="grid max-w-md gap-5">

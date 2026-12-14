@@ -18,13 +18,18 @@ export async function actorOrThrow(): Promise<Actor> {
   return a;
 }
 
-/** Portal page guard: a FOUNDER with a venture, else the portal login. Returns the venture the pages work on. */
-export async function requirePortal() {
+/**
+ * Portal page guard: a FOUNDER with a venture. Operational pages need an ACTIVE venture and otherwise send the founder
+ * to billing; pass "onboarding" for the pages an ONBOARDING session may use (billing, messages, documents, home).
+ */
+export async function requirePortal(scope: "operational" | "onboarding" = "operational") {
   const a = await currentActor();
   if (!a || a.role !== "FOUNDER") redirect("/portal/login");
   const [ventureId] = await ventureIdsOf(a);
   if (!ventureId) redirect("/portal/login");
-  return { actor: a, ventureId };
+  const v = await prisma.venture.findUnique({ where: { id: ventureId }, select: { accessState: true } });
+  if (scope === "operational" && v?.accessState !== "ACTIVE") redirect("/portal/billing");
+  return { actor: a, ventureId, accessState: v?.accessState ?? "ONBOARDING" };
 }
 
 /** Admin page guard for the venture workspace (ADMIN only). */

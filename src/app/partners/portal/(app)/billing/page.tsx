@@ -6,6 +6,6 @@ import { partnerMeta } from "@/lib/partners/seo";
 export const metadata = partnerMeta("/portal/billing", "Billing", "Invoices and receipts for your venture.");
 
 export default async function Page() {
-  const { actor, ventureId } = await requirePortal();
+  const { actor, ventureId } = await requirePortal("onboarding");
   return <Billing items={await loadInvoices(actor, ventureId)} mode="founder" ventureId={ventureId} cur="USD" />;
 }

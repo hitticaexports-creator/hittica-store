@@ -6,6 +6,7 @@ import * as S from "@/lib/portal/portal";
 import * as O from "@/lib/portal/orders";
 import * as V from "@/lib/portal/ventures";
 import * as F from "@/lib/portal/finance";
+import { waiveOnboarding } from "@/lib/portal/onboarding";
 import * as SO from "@/lib/portal/social";
 import * as AN from "@/lib/portal/analytics";
 import { dollarsToCents } from "@/lib/admin/api";
@@ -75,14 +76,19 @@ export const returnStepAction = async (id: string, step: "receive" | "restock" |
 
 /* ───── finance (ADMIN or FINANCE; the services enforce it) ───── */
 export const createInvoiceAction = async (ventureId: string, fd: FormData) =>
-  run((a) => F.createInvoice(a, ventureId, { currency: s(fd, "currency") || undefined, dueAt: s(fd, "dueAt") || null, lines: rows(s(fd, "lines")).map(([description, qty, price]) => ({ description, quantity: Number(qty) as number, unitCents: dollarsToCents(price) ?? NaN })) }).then(() => "Invoice drafted."));
+  run((a) => F.createInvoice(a, ventureId, { kind: s(fd, "kind") || undefined, currency: s(fd, "currency") || undefined, dueAt: s(fd, "dueAt") || null, lines: rows(s(fd, "lines")).map(([description, qty, price]) => ({ description, quantity: Number(qty) as number, unitCents: dollarsToCents(price) ?? NaN })) }).then(() => "Invoice drafted."));
 export const issueInvoiceAction = async (id: string) => run((a) => F.issueInvoice(a, id).then(() => "Invoice issued."));
 export const voidInvoiceAction = async (id: string) => run((a) => F.voidInvoice(a, id).then(() => "Invoice voided."));
 export const recordPaymentAction = async (invoiceId: string, fd: FormData) =>
-  run((a) => F.recordPayment(a, invoiceId, { amountCents: dollarsToCents(s(fd, "amount")) ?? NaN, currency: s(fd, "currency"), method: s(fd, "method"), reference: s(fd, "reference"), idempotencyKey: s(fd, "key"), receivedAt: s(fd, "receivedAt") || null }).then((r) => (r.replayed ? "Already recorded (same request): receipt " : "Recorded. Receipt ") + r.payment.receiptNumber));
+  run((a) => F.recordPayment(a, invoiceId, { amountCents: dollarsToCents(s(fd, "amount")) ?? NaN, currency: s(fd, "currency"), method: s(fd, "method"), reference: s(fd, "reference"), idempotencyKey: s(fd, "key"), receivedAt: s(fd, "receivedAt") || null }).then((r) => (r.replayed ? "Already recorded (same request): receipt " : "Recorded. Receipt ") + r.payment.receiptNumber + (r.activated ? ". Onboarding paid: operational portal is now open." : "")));
 export const reconcileAction = async (ventureId: string) => run((a) => F.reconcileInvoices(a, ventureId).then((r) => `Checked ${r.checked} invoices; ${r.fixed.length} corrected.`));
-export const prepareSettlementAction = async (ventureId: string, fd: FormData) =>
-  run((a) => F.prepareSettlement(a, ventureId, { period: s(fd, "period"), reserveBps: Math.round(Number(s(fd, "reserve") || "10") * 100), costs: rows(s(fd, "costs")).map(([label, amt]) => ({ label, cents: dollarsToCents(amt) ?? NaN })) }).then(() => "Settlement drafted."));
+export const prepareSettlementAction = async (ventureId: string, fd: FormData) => run((a) => F.prepareSettlement(a, ventureId, { period: s(fd, "period") }).then(() => "Settlement drafted from confirmed ledger entries."));
+export const confirmTermsAction = async (ventureId: string, fd: FormData) => run((a) => F.confirmSettlementTerms(a, ventureId, { reserveBps: Math.round(Number(s(fd, "reserve")) * 100), note: s(fd, "note") }).then(() => "Agreed terms recorded."));
+export const recordEntryAction = async (ventureId: string, fd: FormData) =>
+  run((a) => F.recordLedgerEntry(a, ventureId, { kind: s(fd, "kind"), occurredOn: s(fd, "occurredOn"), amountCents: dollarsToCents(s(fd, "amount")) ?? NaN, taxCents: s(fd, "tax") ? (dollarsToCents(s(fd, "tax")) ?? NaN) : 0, customerOrderId: s(fd, "orderId") || null, reference: s(fd, "reference"), label: s(fd, "label") }).then(() => "Entry recorded (unconfirmed)."));
+export const confirmEntryAction = async (id: string) => run((a) => F.confirmLedgerEntry(a, id).then(() => "Confirmed."));
+export const deleteEntryAction = async (id: string) => run((a) => F.deleteLedgerEntry(a, id).then(() => "Deleted."));
+export const waiveOnboardingAction = async (ventureId: string, fd: FormData) => run((a) => waiveOnboarding(a, ventureId, s(fd, "reason")).then(() => "Operational portal opened by waiver (audited)."));
 export const signOffAction = async (id: string) => run((a) => F.signOffSettlement(a, id).then(() => "Signed off. This records the agreed split; no payout is made."));
 
 /* ───── social calendar ───── */

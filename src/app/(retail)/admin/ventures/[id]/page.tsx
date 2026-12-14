@@ -4,7 +4,7 @@ import { PageHeader, Skeleton } from "@/components/admin/ui";
 import ActionForm from "@/components/portal/ActionForm";
 import { Milestones } from "@/components/portal/panels";
 import { Badge, Demo, Panel, input, lab, when } from "@/components/portal/ui";
-import { inviteAction, revokeLinkAction } from "@/lib/portal/actions";
+import { inviteAction, revokeLinkAction, waiveOnboardingAction } from "@/lib/portal/actions";
 import { overview } from "@/lib/portal/portal";
 import { loadTimeline } from "@/lib/portal/queries";
 import { requireStaffPage } from "@/lib/portal/session";
@@ -22,7 +22,11 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <PageHeader eyebrow="Venture" title={v.name} description={v.isDemo ? "Demo venture: local fixture data, no real customers." : "Founder workspace."} />
-      <Panel title="Portal access" kicker="Invite · members">
+      <Panel title="Portal access" kicker="Onboarding → operational">
+        <p className="text-sm">State: <Badge s={v.accessState} /> {v.accessState === "ACTIVE" ? <span className="text-xs text-taupe">via {v.activationVia?.toLowerCase()} · {v.activatedAt ? when(v.activatedAt) : ""}{v.waiverReason ? ` · waiver: ${v.waiverReason}` : ""}</span> : <span className="text-xs text-taupe">Founder sees billing, messages and documents only. Opens when a MANUAL receipt covers the onboarding invoice, or by an audited waiver.</span>}</p>
+        {v.accessState !== "ACTIVE" && <ActionForm action={waiveOnboardingAction.bind(null, id)} submit="Open by waiver" confirm="Open the operational portal without a confirmed onboarding payment? This is audited." className="mt-4 max-w-xl"><label className={lab}>Reason (recorded in the audit trail)</label><input name="reason" required minLength={15} className={input} /></ActionForm>}
+      </Panel>
+      <Panel title="Members and invitations" kicker="Invite · members">
         <ul className="grid gap-2 text-sm">{v.members.map((m) => <li key={m.id}>{m.user.name ?? m.user.email} <span className="text-taupe">· {m.user.email} · {m.role}</span></li>)}{v.members.length === 0 && <li className="text-taupe">No founder has accepted yet.</li>}</ul>
         <ActionForm action={inviteAction.bind(null, id)} submit="Create invitation link" showData className="mt-5 border-t border-hairline pt-5">
           <label className={lab}>Founder email</label><input name="email" type="email" required className={`${input} max-w-sm`} />

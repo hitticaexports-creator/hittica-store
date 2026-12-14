@@ -9,6 +9,7 @@ import { prisma } from "../src/lib/prisma";
 import * as O from "../src/lib/portal/orders";
 import * as S from "../src/lib/portal/portal";
 import * as V from "../src/lib/portal/ventures";
+import { waiveOnboarding } from "../src/lib/portal/onboarding";
 import * as F from "../src/lib/portal/finance";
 import * as SO from "../src/lib/portal/social";
 import * as AN from "../src/lib/portal/analytics";
@@ -30,6 +31,7 @@ async function main() {
     const venture = await V.createVenture(staff, app.id);
     const { token } = await V.createInvite(staff, venture.id, email);
     await V.acceptInvite(token, `Demo Founder ${k.toUpperCase()}`, "Demo-Founder-1!");
+    await waiveOnboarding(staff, venture.id, "Local demo venture: waiver for fixtures");
     const founder = { id: (await prisma.user.findUniqueOrThrow({ where: { email } })).id, role: "FOUNDER" };
     await O.adjustStock(staff, venture.id, { sku: `${k.toUpperCase()}-BELT-34`, name: `${brand} belt 34`, delta: 12 });
     await S.requestApproval(staff, venture.id, { kind: "BRANDING", title: "Logo and monogram, round 1", detail: "Demo approval" });
@@ -49,12 +51,20 @@ async function phase3() {
     const founderUser = await prisma.user.findUnique({ where: { email: `founder.${k}@demo.hittica.test` } });
     if (!founderUser) continue;
     const m = await prisma.ventureMember.findFirstOrThrow({ where: { userId: founderUser.id } });
+    const vv = await prisma.venture.findUniqueOrThrow({ where: { id: m.ventureId } });
+    if (vv.accessState === "ONBOARDING") await waiveOnboarding(staff, m.ventureId, "Local demo venture: waiver for fixtures");
+    if (vv.settlementReserveBps === null && !(await prisma.settlement.count({ where: { ventureId: m.ventureId } }))) await F.confirmSettlementTerms(staff, m.ventureId, { reserveBps: 1000, note: "DEMO terms only, not an agreement" });
     if (await prisma.invoice.count({ where: { ventureId: m.ventureId } })) { console.log(`phase 3 ${k}: exists`); continue; }
     const inv = await F.createInvoice(staff, m.ventureId, { lines: [{ description: "Founder launch fee (demo)", quantity: 1, unitCents: 99900 }], isDemo: true });
     await F.issueInvoice(staff, inv.id);
     await F.recordPayment(staff, inv.id, { amountCents: 50000, currency: "USD", method: "TEST", reference: "Demo deposit", idempotencyKey: `demo-payment-${k}-000001` });
-    const period = new Date().toISOString().slice(0, 7);
-    const st = await F.prepareSettlement(staff, m.ventureId, { period, costs: [{ label: "Production (demo)", cents: 12000 }] });
+    // Demo ventures are opened by an audited waiver (a TEST payment never activates); agreed terms + one confirmed cash-close.
+    const day = new Date().toISOString().slice(0, 10), period = day.slice(0, 7);
+    for (const e of [{ kind: "RECEIPT", amountCents: 28500, taxCents: 0, reference: "DEMO-BANK-1", label: "Customer receipts (demo)" }, { kind: "COST", amountCents: 12000, taxCents: 0, reference: "DEMO-SUP-1", label: "Production (demo)" }]) {
+      const row = await F.recordLedgerEntry(staff, m.ventureId, { ...e, occurredOn: day });
+      await F.confirmLedgerEntry(staff, row.id);
+    }
+    const st = await F.prepareSettlement(staff, m.ventureId, { period });
     await F.signOffSettlement(staff, st.id);
     const post = await SO.createPost(staff, m.ventureId, { channel: "instagram", caption: "Meet the first belt from our atelier. Demo caption.", scheduledFor: new Date(Date.now() + 5 * 86400_000).toISOString() });
     await SO.submitPost(staff, post.id);

@@ -48,7 +48,7 @@ export default function FoundersPage() {
               <PLink href="/portal" className={btnLine}>Founder login</PLink>
             </div>
           </div>
-          <PhotoPlaceholder photo={PHOTOS.founders} priority className="partner-rise aspect-[4/5] [animation-delay:200ms]" />
+          <PhotoPlaceholder photo={PHOTOS.workshop} priority className="partner-rise aspect-[4/5] [animation-delay:200ms]" />
         </div>
       </section>
 

@@ -50,9 +50,9 @@ export default function PartnersHome() {
             </div>
           </div>
           <div className="partner-rise grid grid-cols-[1.2fr_1fr] gap-3 [animation-delay:200ms]">
-            <PhotoPlaceholder photo={PHOTOS.heroWorkshop} priority className="row-span-2 aspect-[3/4.4]" />
-            <PhotoPlaceholder photo={PHOTOS.heroBelt} tone="#6B3F1D" className="aspect-[1/1]" />
-            <PhotoPlaceholder photo={PHOTOS.heroSaddlery} tone="#B89352" className="aspect-[1/1.1]" />
+            <PhotoPlaceholder photo={PHOTOS.craftStill} priority className="row-span-2 aspect-[3/4.4]" />
+            <PhotoPlaceholder photo={PHOTOS.workshop} tone="#6B3F1D" className="aspect-[1/1]" />
+            <PhotoPlaceholder photo={PHOTOS.saddlery} tone="#B89352" className="aspect-[1/1.1]" />
           </div>
         </div>
       </section>

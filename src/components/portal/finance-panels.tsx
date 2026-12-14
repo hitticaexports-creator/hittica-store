@@ -17,14 +17,14 @@ const cents = (n: number, cur: string) => money(n, cur);
 export function Billing({ items, mode, ventureId, cur }: { items: Await<ReturnType<typeof loadInvoices>>; mode: Mode; ventureId: string; cur: string }) {
   return (
     <Panel title="Invoices & receipts" kicker="Records only · no live charges">
-      <p className="mb-4 text-xs text-taupe">Payments here are manual or test records entered by Hittica finance. Nothing on this page charges a card or moves money.</p>
+      <p className="mb-4 text-xs text-taupe">Payments here are records entered by Hittica finance: MANUAL = a bank or processor receipt reconciled by staff (opens the portal once the onboarding invoice is covered), TEST = demo ventures only. Nothing on this page charges a card or moves money.</p>
       {items.length === 0 ? <Empty>No invoices yet.</Empty> : (
         <ul className="grid gap-4">
           {items.map((inv) => {
             const lines = inv.lines as { description: string; quantity: number; unitCents: number }[];
             return (
               <li key={inv.id} className="border border-hairline bg-canvas p-4">
-                <div className="flex flex-wrap items-center gap-3"><span className="font-display text-[10px] tracking-[0.2em] text-cognac">{inv.number}</span><Badge s={inv.status} />{inv.isDemo && <Badge s="DEMO" />}<span className="ml-auto font-serif text-xl">{cents(inv.totalCents, inv.currency)}</span></div>
+                <div className="flex flex-wrap items-center gap-3"><span className="font-display text-[10px] tracking-[0.2em] text-cognac">{inv.number}</span><Badge s={inv.kind} /><Badge s={inv.status} />{inv.isDemo && <Badge s="DEMO" />}<span className="ml-auto font-serif text-xl">{cents(inv.totalCents, inv.currency)}</span></div>
                 <ul className="mt-2 text-xs text-taupe">{lines.map((l, i) => <li key={i}>{l.quantity} × {l.description} — {cents(l.unitCents, inv.currency)}</li>)}</ul>
                 <p className="mt-2 text-sm">Paid {cents(inv.paidCents, inv.currency)} · due {cents(inv.totalCents - inv.paidCents, inv.currency)}{inv.dueAt ? ` · by ${when(inv.dueAt)}` : ""}</p>
                 {inv.payments.length > 0 && <ul className="mt-2 grid gap-1 text-xs">{inv.payments.map((p) => <li key={p.id}>{when(p.receivedAt)} · {cents(p.amountCents, p.currency)} · {p.method}{p.reference ? ` · ${p.reference}` : ""} · <a className="text-cognac underline underline-offset-4" href={`/api/portal/receipts/${p.id}`} target="_blank" rel="noreferrer">Receipt {p.receiptNumber}</a></li>)}</ul>}
@@ -37,8 +37,8 @@ export function Billing({ items, mode, ventureId, cur }: { items: Await<ReturnTy
                         <ActionForm action={A.recordPaymentAction.bind(null, inv.id)} submit="Record payment" className="mt-2 grid gap-2 sm:grid-cols-3">
                           <input type="hidden" name="key" value={randomUUID()} /><input type="hidden" name="currency" value={inv.currency} />
                           <div><label className={lab}>Amount ({inv.currency})</label><input name="amount" required defaultValue={((inv.totalCents - inv.paidCents) / 100).toFixed(2)} className={input} /></div>
-                          <div><label className={lab}>Method</label><select name="method" className={input}><option>TEST</option><option>MANUAL</option></select></div>
-                          <div><label className={lab}>Reference</label><input name="reference" className={input} /></div>
+                          <div><label className={lab}>Method</label><select name="method" className={input} defaultValue={inv.isDemo ? "TEST" : "MANUAL"}>{inv.isDemo && <option value="TEST">TEST (demo only, never activates)</option>}<option value="MANUAL">MANUAL (reconciled bank receipt)</option></select></div>
+                          <div><label className={lab}>Reference (required for MANUAL)</label><input name="reference" className={input} /></div>
                         </ActionForm></details>
                     )}
                   </div>
@@ -51,7 +51,7 @@ export function Billing({ items, mode, ventureId, cur }: { items: Await<ReturnTy
       {mode === "staff" && (
         <>
           <ActionForm action={A.createInvoiceAction.bind(null, ventureId)} submit="Draft invoice" className="mt-6 grid gap-3 border-t border-hairline pt-5">
-            <div className="grid gap-3 sm:grid-cols-3"><div><label className={lab}>Currency</label><input name="currency" defaultValue={cur} className={input} /></div><div><label className={lab}>Due date</label><input name="dueAt" type="date" className={input} /></div></div>
+            <div className="grid gap-3 sm:grid-cols-3"><div><label className={lab}>Type</label><select name="kind" className={input}><option value="ONBOARDING">Onboarding (launch fee)</option><option value="REIMBURSEMENT">Inventory reimbursement</option><option value="OTHER">Other</option></select></div><div><label className={lab}>Currency</label><input name="currency" defaultValue={cur} className={input} /></div><div><label className={lab}>Due date</label><input name="dueAt" type="date" className={input} /></div></div>
             <div><label className={lab}>Lines — one per row: description, quantity, unit price</label><textarea name="lines" required rows={3} placeholder="Launch fee, 1, 999.00" className={input} /></div>
           </ActionForm>
           <ActionForm action={A.reconcileAction.bind(null, ventureId) as never} submit="Reconcile invoices with payment ledger" line className="mt-4" />
@@ -62,33 +62,73 @@ export function Billing({ items, mode, ventureId, cur }: { items: Await<ReturnTy
 }
 
 /* ───── settlements ───── */
-export function Settlements({ items, mode, ventureId }: { items: Await<ReturnType<typeof loadSettlements>>; mode: Mode; ventureId: string }) {
+type Ledger = { id: string; kind: string; occurredOn: Date; period: string; amountCents: number; taxCents: number; reference: string; label: string; confirmedAt: Date | null; settlementId: string | null; isDemo: boolean }[];
+
+export function Settlements({ items, mode, ventureId, terms, ledger = [], currency = "USD" }: { items: Await<ReturnType<typeof loadSettlements>>; mode: Mode; ventureId: string; terms: { active: boolean; reserveBps: number | null }; ledger?: Ledger; currency?: string }) {
   return (
-    <Panel title="Monthly settlements" kicker="50:50 after costs and reserve">
-      <p className="mb-4 text-xs text-taupe">Split = sales from approved orders − refunds − costs − reserve, shared 50:50. An odd cent goes to Hittica. Signing off records the agreed figures and freezes them; it does not pay anyone.</p>
+    <Panel title="Monthly settlements" kicker="Cash-close · equal split · agreed terms">
+      <p className="mb-4 text-xs text-taupe">Built only from confirmed cash receipts (after indirect tax), refunds actually paid and confirmed eligible costs. Orders and shipments are not money. Losses carry forward; the agreed reserve is held back, the rest is split equally and any odd cent goes into the reserve. The $999 onboarding fee and inventory reimbursements are separate invoices. Recording a settlement pays nobody: payouts are not enabled.</p>
+      {!terms.active && <p role="status" className="mb-4 border border-brass bg-cream p-3 text-sm">Settlements are not active yet: the agreed reserve and accounting terms have not been recorded for this venture.</p>}
       {items.length === 0 ? <Empty>{mode === "founder" ? "No signed-off settlements yet." : "No settlements prepared."}</Empty> : (
         <ul className="grid gap-4">
           {items.map((s) => (
             <li key={s.id} className="border border-hairline bg-canvas p-4">
               <div className="flex flex-wrap items-center gap-3"><span className="font-serif text-2xl">{s.period}</span><Badge s={s.status} />{s.isDemo && <Badge s="DEMO" />}</div>
               <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
-                {([["Sales", s.grossCents], ["Refunds", -s.refundsCents], ["Costs", -s.costsCents], [`Reserve (${s.reserveBps / 100}%)`, -s.reserveCents], ["To distribute", s.distributableCents]] as const).map(([l, v]) => <div key={l}><dt className="text-taupe">{l}</dt><dd className="tabular-nums">{cents(v, s.currency)}</dd></div>)}
+                {([["Net receipts", s.grossCents], ["Refunds", -s.refundsCents], ["Costs", -s.costsCents], ["Losses brought forward", -s.lossBroughtForwardCents], [`Reserve (${s.reserveBps / 100}%)`, -s.reserveCents], ["Loss carried forward", s.lossCarriedForwardCents]] as const).map(([l, v]) => <div key={l}><dt className="text-taupe">{l}</dt><dd className="tabular-nums">{cents(v, s.currency)}</dd></div>)}
                 <div><dt className="text-taupe">Founder share</dt><dd className="font-medium tabular-nums">{cents(s.founderCents, s.currency)}</dd></div>
                 <div><dt className="text-taupe">Hittica share</dt><dd className="font-medium tabular-nums">{cents(s.hitticaCents, s.currency)}</dd></div>
               </dl>
-              {(s.costs as { label: string; cents: number }[]).length > 0 && <p className="mt-2 text-xs text-taupe">Costs: {(s.costs as { label: string; cents: number }[]).map((c) => `${c.label} ${cents(c.cents, s.currency)}`).join(" · ")}</p>}
               {s.roundingNote && <p className="mt-1 text-xs text-taupe">{s.roundingNote}</p>}
-              {s.signedOffAt && <p className="mt-1 text-xs text-taupe">Signed off {when(s.signedOffAt)}</p>}
-              {mode === "staff" && s.status === "DRAFT" && <ActionForm action={A.signOffAction.bind(null, s.id) as never} submit="Sign off" confirm="Sign off and freeze this settlement? It cannot be changed afterwards." className="mt-3" />}
+              <p className="mt-1 text-xs text-taupe">{s.entryCount} ledger entr{s.entryCount === 1 ? "y" : "ies"}{s.signedOffAt ? ` · signed off ${when(s.signedOffAt)}` : ""}</p>
+              {mode === "staff" && s.status === "DRAFT" && (
+                <div className="mt-3 flex flex-wrap gap-3">
+                  <ActionForm action={A.prepareSettlementAction.bind(null, ventureId)} submit="Recalculate"><input type="hidden" name="period" value={s.period} /></ActionForm>
+                  <ActionForm action={A.signOffAction.bind(null, s.id) as never} submit="Sign off" confirm="Sign off and freeze this settlement and its ledger entries? It cannot be changed afterwards." />
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
       {mode === "staff" && (
-        <ActionForm action={A.prepareSettlementAction.bind(null, ventureId)} submit="Calculate draft" className="mt-6 grid gap-3 border-t border-hairline pt-5">
-          <div className="grid gap-3 sm:grid-cols-2"><div><label className={lab}>Month</label><input name="period" required placeholder="2026-11" pattern="\d{4}-(0[1-9]|1[0-2])" className={input} /></div><div><label className={lab}>Reserve %</label><input name="reserve" defaultValue="10" className={input} /></div></div>
-          <div><label className={lab}>Costs — one per row: label, amount</label><textarea name="costs" rows={3} placeholder="Production, 1200.00" className={input} /></div>
-        </ActionForm>
+        <div className="mt-6 grid gap-8 border-t border-hairline pt-5">
+          {!terms.active && (
+            <ActionForm action={A.confirmTermsAction.bind(null, ventureId)} submit="Record agreed terms" confirm="Record these as the agreed terms? They cannot change once a settlement exists." className="grid gap-3 sm:grid-cols-2">
+              <div><label className={lab}>Agreed reserve %</label><input name="reserve" required inputMode="decimal" className={input} /></div>
+              <div><label className={lab}>Where the agreement is recorded</label><input name="note" required minLength={10} className={input} /></div>
+            </ActionForm>
+          )}
+          <div>
+            <h3 className="font-display text-[10px] uppercase tracking-[0.26em] text-taupe">Cash-close ledger</h3>
+            {ledger.length === 0 ? <div className="mt-3"><Empty>No entries yet.</Empty></div> : (
+              <div className="mt-3 overflow-x-auto" data-lenis-prevent>
+                <table className="w-full min-w-[40rem] text-left text-sm"><thead className="font-display text-[9px] uppercase tracking-[0.2em] text-taupe"><tr><th className="py-2">Date</th><th>Type</th><th>Label · reference</th><th className="text-right">Amount</th><th className="text-right">Tax</th><th>State</th><th /></tr></thead>
+                  <tbody>{ledger.map((e) => (
+                    <tr key={e.id} className="border-t border-hairline align-top">
+                      <td className="py-2">{when(e.occurredOn)}</td><td>{e.kind}</td><td>{e.label}<br /><span className="text-xs text-taupe">{e.reference}</span></td>
+                      <td className="text-right tabular-nums">{cents(e.amountCents, currency)}</td><td className="text-right tabular-nums">{cents(e.taxCents, currency)}</td>
+                      <td>{e.settlementId ? <Badge s="SIGNED_OFF" /> : e.confirmedAt ? <Badge s="CONFIRMED" /> : <Badge s="UNCONFIRMED" />}{e.isDemo && <Badge s="DEMO" />}</td>
+                      <td>{!e.confirmedAt && <div className="flex gap-2"><ActionForm action={A.confirmEntryAction.bind(null, e.id) as never} submit="Confirm" line /><ActionForm action={A.deleteEntryAction.bind(null, e.id) as never} submit="Delete" line confirm="Delete this unconfirmed entry?" /></div>}</td>
+                    </tr>))}</tbody></table>
+              </div>
+            )}
+            <ActionForm action={A.recordEntryAction.bind(null, ventureId)} submit="Add entry" className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div><label className={lab}>Type</label><select name="kind" className={input}><option value="RECEIPT">Receipt (cleared)</option><option value="REFUND">Refund paid</option><option value="COST">Eligible cost</option></select></div>
+              <div><label className={lab}>Date cleared</label><input name="occurredOn" type="date" required className={input} /></div>
+              <div><label className={lab}>Amount ({currency})</label><input name="amount" required className={input} /></div>
+              <div><label className={lab}>Indirect tax included</label><input name="tax" placeholder="0.00" className={input} /></div>
+              <div><label className={lab}>Reference (bank / processor / supplier)</label><input name="reference" required minLength={4} className={input} /></div>
+              <div><label className={lab}>Label</label><input name="label" required className={input} /></div>
+            </ActionForm>
+            <p className="mt-2 text-xs text-taupe">Entries are unconfirmed until reconciled. Confirmed entries are permanent; correct them with an adjusting entry in an open month.</p>
+          </div>
+          {terms.active && (
+            <ActionForm action={A.prepareSettlementAction.bind(null, ventureId)} submit="Calculate draft" className="grid gap-3 sm:grid-cols-2">
+              <div><label className={lab}>Month (earliest unsettled first)</label><input name="period" required placeholder="2026-11" pattern="\d{4}-(0[1-9]|1[0-2])" className={input} /></div>
+            </ActionForm>
+          )}
+        </div>
       )}
     </Panel>
   );

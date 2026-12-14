@@ -24,16 +24,24 @@ export function requireFinance(a: Actor) {
   if (!isFinance(a)) throw new PortalError("Finance access required.", 403);
 }
 
-/** True when the actor may see/act inside the venture: staff, or a FOUNDER who is a member of it. */
-export async function hasAccess(a: Actor, ventureId: string, db: Db = prisma): Promise<boolean> {
+/**
+ * "operational" = the full portal (venture ACTIVE); "onboarding" = billing, messages and documents only, which a founder
+ * of a venture still in ONBOARDING may also use. Staff are never limited.
+ */
+export type Scope = "operational" | "onboarding";
+
+/** True when the actor may see/act inside the venture: staff, or a FOUNDER who is a member of it (and, for operational scope, of an activated venture). */
+export async function hasAccess(a: Actor, ventureId: string, db: Db = prisma, scope: Scope = "operational"): Promise<boolean> {
   if (isStaff(a)) return true;
   if (a.role !== "FOUNDER") return false;
-  return !!(await db.ventureMember.findUnique({ where: { ventureId_userId: { ventureId, userId: a.id } }, select: { id: true } }));
+  const m = await db.ventureMember.findUnique({ where: { ventureId_userId: { ventureId, userId: a.id } }, select: { venture: { select: { accessState: true } } } });
+  if (!m) return false;
+  return scope === "onboarding" || m.venture.accessState === "ACTIVE";
 }
 
 /** Membership gate for a venture id the caller supplied directly. */
-export async function requireAccess(a: Actor, ventureId: string, db: Db = prisma) {
-  if (!(await hasAccess(a, ventureId, db))) throw notFound();
+export async function requireAccess(a: Actor, ventureId: string, db: Db = prisma, scope: Scope = "operational") {
+  if (!(await hasAccess(a, ventureId, db, scope))) throw notFound();
 }
 
 /** Decisions that belong to the founder (approvals, quote approval). Staff cannot decide for them. */
@@ -49,9 +57,9 @@ export const ventureIdsOf = async (a: Actor) =>
  * Loads a tenant row by id and verifies the actor's access via the row's ventureId. A missing row and a row
  * in someone else's venture are indistinguishable (404). Use for every id that comes from a client.
  */
-export async function scoped<T extends { ventureId: string }>(a: Actor, load: () => Promise<T | null>, db: Db = prisma): Promise<T> {
+export async function scoped<T extends { ventureId: string }>(a: Actor, load: () => Promise<T | null>, db: Db = prisma, scope: Scope = "operational"): Promise<T> {
   const row = await load();
-  if (!row || !(await hasAccess(a, row.ventureId, db))) throw notFound();
+  if (!row || !(await hasAccess(a, row.ventureId, db, scope))) throw notFound();
   return row;
 }
 

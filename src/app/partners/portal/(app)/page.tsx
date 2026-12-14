@@ -8,8 +8,18 @@ import { partnerMeta } from "@/lib/partners/seo";
 
 export const metadata = partnerMeta("/portal", "Founder portal", "Your Hittica venture: milestones, approvals, supply and orders.");
 
+function Onboarding() {
+  return (
+    <Panel title="Welcome: let's finish onboarding" kicker="Limited access">
+      <p className="max-w-2xl text-sm text-taupe">Your portal account is ready. The full workspace (supply orders, stock, customer orders, social, analytics and settlements) opens once your onboarding invoice has been paid and confirmed by Hittica, or Hittica confirms a waiver in writing. Until then you can use billing, messages and documents.</p>
+      <div className="mt-5 flex flex-wrap gap-3"><Link href="/portal/billing" className="font-display text-[10px] uppercase tracking-[0.24em] text-cognac underline underline-offset-4">Billing</Link><Link href="/portal/messages" className="font-display text-[10px] uppercase tracking-[0.24em] text-cognac underline underline-offset-4">Messages</Link><Link href="/portal/documents" className="font-display text-[10px] uppercase tracking-[0.24em] text-cognac underline underline-offset-4">Documents</Link></div>
+    </Panel>
+  );
+}
+
 export default async function PortalHome() {
-  const { actor, ventureId } = await requirePortal();
+  const { actor, ventureId, accessState } = await requirePortal("onboarding");
+  if (accessState !== "ACTIVE") return <Onboarding />;
   const [o, events] = await Promise.all([overview(actor, ventureId), loadTimeline(actor, ventureId, 8)]);
   const tiles = [
     ["Approvals waiting", o.actions.approvals, "/portal/approvals"],

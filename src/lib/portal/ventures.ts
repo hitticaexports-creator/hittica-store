@@ -1,8 +1,9 @@
 import "server-only";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
-import { FOUNDER_STATUSES, founderStatusLabel } from "@/lib/partners/journey";
+import { founderStatusLabel } from "@/lib/partners/journey";
 import { PortalError, audit, newToken, requireStaff, sha256, text, type Actor } from "@/lib/portal/core";
+import { applicationEligible } from "@/lib/portal/onboarding";
 
 /** Qualified = proposal signed or later. Status clicks never grant access; only an explicit invite + acceptance does. */
 export const QUALIFIED = ["PROPOSAL_SIGNED", "INVOICED", "PAID"] as const;
@@ -13,6 +14,8 @@ const DEFAULT_MILESTONES = [
 ] as const;
 
 const DAY = 86_400_000;
+/** A founder login is a separate FOUNDER-role account. An existing retail account (single role per user) is never converted or silently linked: use a different email. */
+const EXISTING_ACCOUNT = "That email already has a Hittica account. Portal accounts are separate from retail accounts, so invite a different email address.";
 
 export async function createVenture(staff: Actor, applicationId: string) {
   requireStaff(staff);
@@ -37,7 +40,10 @@ export async function createInvite(staff: Actor, ventureId: string, email: strin
   requireStaff(staff);
   const mail = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) throw new PortalError("Enter a valid email address.");
-  if (!(await prisma.venture.findUnique({ where: { id: ventureId }, select: { id: true } }))) throw new PortalError("Venture not found.", 404);
+  const venture = await prisma.venture.findUnique({ where: { id: ventureId }, select: { id: true, applicationId: true } });
+  if (!venture) throw new PortalError("Venture not found.", 404);
+  if (!(await applicationEligible(prisma, venture.applicationId))) throw new PortalError("This application is closed or declined; no invitation can be created.", 409);
+  if (await prisma.user.findUnique({ where: { email: mail }, select: { id: true } })) throw new PortalError(EXISTING_ACCOUNT, 409);
   const token = newToken();
   await prisma.$transaction(async (tx) => {
     await tx.accessLink.updateMany({ where: { kind: "INVITE", ventureId, email: mail, usedAt: null, revokedAt: null }, data: { revokedAt: new Date() } });
@@ -66,38 +72,33 @@ const openLink = async (token: string, kind: "INVITE" | "STATUS") => {
 export async function inviteDetails(token: string) {
   const link = await openLink(token, "INVITE");
   if (!link?.ventureId) return null;
-  const v = await prisma.venture.findUnique({ where: { id: link.ventureId }, select: { name: true } });
+  const v = await prisma.venture.findUnique({ where: { id: link.ventureId }, select: { name: true, applicationId: true } });
+  if (!v || !(await applicationEligible(prisma, v.applicationId))) return null;
   return v ? { email: link.email!, venture: v.name } : null;
 }
 
-/** Onboarding: creates the FOUNDER account + OWNER membership, then (and only then) moves the application to Portal active. */
+/**
+ * Creates the FOUNDER account + OWNER membership in a limited ONBOARDING session. Link validity (unused, unrevoked,
+ * unexpired) and the application's eligibility are re-checked inside the transaction, so a stale link can never revive a
+ * CLOSED or DECLINED application. Operational access and PORTAL_ACTIVE come later (see onboarding.ts).
+ */
 export async function acceptInvite(token: string, name: string, password: string) {
   const link = await openLink(token, "INVITE");
   if (!link?.ventureId || !link.email) throw new PortalError("This invitation is no longer valid. Ask Hittica for a new one.", 410);
   const fullName = text(name, 2, 100, "your name");
   if (password.length < 10) throw new PortalError("Choose a password of at least 10 characters.");
-  if (await prisma.user.findUnique({ where: { email: link.email }, select: { id: true } })) {
-    throw new PortalError("An account already exists for this email. Ask Hittica to link it to the venture.", 409);
-  }
   const passwordHash = await hashPassword(password);
   return prisma.$transaction(async (tx) => {
-    // Claim the link first: a second concurrent accept sees count 0.
-    const claimed = await tx.accessLink.updateMany({ where: { id: link.id, usedAt: null, revokedAt: null }, data: { usedAt: new Date(), lastUsedAt: new Date() } });
-    if (claimed.count !== 1) throw new PortalError("This invitation has already been used.", 410);
-    const user = await tx.user.create({ data: { email: link.email!, name: fullName, passwordHash, role: "FOUNDER", emailVerified: new Date() } });
-    await tx.ventureMember.create({ data: { ventureId: link.ventureId!, userId: user.id, role: "OWNER" } });
+    const now = new Date();
     const venture = await tx.venture.findUnique({ where: { id: link.ventureId! } });
-    if (venture?.applicationId) {
-      const app = await tx.founderApplication.findUnique({ where: { id: venture.applicationId } });
-      if (app && (FOUNDER_STATUSES as readonly string[]).includes(app.status) && app.status !== "PORTAL_ACTIVE") {
-        const log = Array.isArray(app.history) ? app.history : [];
-        await tx.founderApplication.update({
-          where: { id: app.id },
-          data: { status: "PORTAL_ACTIVE", history: [...log, { at: new Date().toISOString(), from: app.status, to: "PORTAL_ACTIVE", by: "portal-onboarding" }] as never },
-        });
-      }
-    }
-    await audit(tx, { actor: { id: user.id, role: "FOUNDER" }, ventureId: link.ventureId, action: "invite.accepted", entityType: "User", entityId: user.id });
+    if (!venture || !(await applicationEligible(tx, venture.applicationId))) throw new PortalError("This invitation is no longer valid. Ask Hittica for a new one.", 410);
+    // Claim the link first; expiry and revocation are part of the claim, so a second or late accept sees count 0.
+    const claimed = await tx.accessLink.updateMany({ where: { id: link.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } }, data: { usedAt: now, lastUsedAt: now } });
+    if (claimed.count !== 1) throw new PortalError("This invitation is no longer valid or has already been used.", 410);
+    if (await tx.user.findUnique({ where: { email: link.email! }, select: { id: true } })) throw new PortalError(EXISTING_ACCOUNT, 409);
+    const user = await tx.user.create({ data: { email: link.email!, name: fullName, passwordHash, role: "FOUNDER", emailVerified: now } });
+    await tx.ventureMember.create({ data: { ventureId: venture.id, userId: user.id, role: "OWNER" } });
+    await audit(tx, { actor: { id: user.id, role: "FOUNDER" }, ventureId: venture.id, action: "invite.accepted", entityType: "User", entityId: user.id, meta: { accessState: venture.accessState } });
     return { email: link.email! };
   });
 }

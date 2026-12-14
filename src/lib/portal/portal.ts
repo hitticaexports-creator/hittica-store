@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
@@ -80,26 +80,33 @@ const sniff = (b: Buffer) =>
   : null;
 
 export async function addDocument(actor: Actor, ventureId: string, input: { title: string; kind: string; fileName: string; data: Buffer }) {
-  await requireAccess(actor, ventureId);
+  await requireAccess(actor, ventureId, prisma, "onboarding");
   const kind = (DOC_KINDS as readonly string[]).includes(input.kind) ? input.kind : "OTHER";
   if (input.data.length === 0 || input.data.length > MAX_DOC) throw new PortalError("Files must be between 1 byte and 8 MB.");
   const mime = sniff(input.data);
   if (!mime) throw new PortalError("Upload a PDF, PNG or JPEG file.");
+  const title = text(input.title, 2, 140, "a document title"); // validate before anything touches disk
   const storageKey = randomBytes(16).toString("hex");
+  const file = path.join(privateDir(), storageKey);
   await mkdir(privateDir(), { recursive: true });
-  await writeFile(path.join(privateDir(), storageKey), input.data, { flag: "wx" });
-  return prisma.$transaction(async (tx) => {
-    const d = await tx.ventureDocument.create({
-      data: { ventureId, title: text(input.title, 2, 140, "a document title"), kind, fileName: input.fileName.replace(/[^\w.\- ]/g, "_").slice(0, 120) || "document", mime, size: input.data.length, storageKey, uploadedById: actor.id },
+  await writeFile(file, input.data, { flag: "wx" });
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const d = await tx.ventureDocument.create({
+        data: { ventureId, title, kind, fileName: input.fileName.replace(/[^\w.\- ]/g, "_").slice(0, 120) || "document", mime, size: input.data.length, storageKey, uploadedById: actor.id },
+      });
+      await audit(tx, { actor, ventureId, action: "document.added", entityType: "VentureDocument", entityId: d.id, meta: { kind } });
+      return d;
     });
-    await audit(tx, { actor, ventureId, action: "document.added", entityType: "VentureDocument", entityId: d.id, meta: { kind } });
-    return d;
-  });
+  } catch (e) {
+    await unlink(file).catch(() => {}); // the DB save failed: never leave an orphaned private file behind
+    throw e;
+  }
 }
 
 /** Authorised read by id. Not-yours and missing are both 404. */
 export async function readDocument(actor: Actor, id: string) {
-  const d = await scoped(actor, () => prisma.ventureDocument.findUnique({ where: { id } }));
+  const d = await scoped(actor, () => prisma.ventureDocument.findUnique({ where: { id } }), prisma, "onboarding");
   const data = await readFile(path.join(privateDir(), d.storageKey)).catch(() => null);
   if (!data) throw notFound();
   return { doc: d, data };
@@ -108,7 +115,7 @@ export async function readDocument(actor: Actor, id: string) {
 /* ───────────── messages ───────────── */
 
 export async function postMessage(actor: Actor, ventureId: string, body: string) {
-  await requireAccess(actor, ventureId);
+  await requireAccess(actor, ventureId, prisma, "onboarding");
   const b = text(body, 2, 4000, "a message");
   return prisma.$transaction(async (tx) => {
     const m = await tx.ventureMessage.create({ data: { ventureId, authorId: actor.id, fromStaff: actor.role !== "FOUNDER", body: b } });

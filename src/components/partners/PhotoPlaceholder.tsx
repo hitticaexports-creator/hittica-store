@@ -13,7 +13,7 @@ export default function PhotoPlaceholder({ photo, tone = "#9A5B25", className = 
   return (
     <figure className={`group relative isolate overflow-hidden bg-stone ${className}`}>
       {real ? (
-        <Image src={real} alt={photo.alt} fill priority={priority} sizes="(min-width:1024px) 30vw, 60vw" className="object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] motion-reduce:transition-none" />
+        <Image src={real} alt={photo.alt} fill priority={priority} sizes="(min-width:1024px) 30vw, 60vw" style={{ objectPosition: photo.focus }} className="object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] motion-reduce:transition-none" />
       ) : (
         <>
           <div aria-hidden className="absolute inset-0 -z-20" style={{ background: `radial-gradient(120% 90% at 25% 15%, ${tone}33, transparent 60%), linear-gradient(160deg, #EAE6DF 10%, ${tone}55 100%)` }} />
@@ -31,7 +31,7 @@ export default function PhotoPlaceholder({ photo, tone = "#9A5B25", className = 
         <span>{photo.label}</span>
         <span className="text-cognac">
           {real ? (
-            <>Editorial example · not a Hittica product{photo.credit ? <> · {photo.credit}{photo.sourceUrl ? <> / <a href={photo.sourceUrl} rel="noopener" className="underline underline-offset-2">Unsplash</a></> : null}</> : null}</>
+            <>Editorial example · not a Hittica product{photo.source ? <> · {photo.sourceUrl ? <a href={photo.sourceUrl} rel="noopener noreferrer" className="underline underline-offset-2">{photo.source}</a> : photo.source}</> : null}</>
           ) : (
             "Photo placeholder"
           )}

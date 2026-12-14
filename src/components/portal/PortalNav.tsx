@@ -16,11 +16,13 @@ function Item({ href, label }: { href: string; label: string }) {
   return <Link href={href} aria-current={on ? "page" : undefined} className={`whitespace-nowrap px-3 py-3 font-display text-[10px] uppercase tracking-[0.22em] transition-colors hover:text-cognac ${on ? "border-b border-brass text-ink" : "text-taupe"}`}>{label}</Link>;
 }
 
-export default function PortalNav() {
+const ONBOARDING = new Set(["/portal", "/portal/billing", "/portal/messages", "/portal/documents"]);
+
+export default function PortalNav({ limited = false }: { limited?: boolean }) {
   const router = useRouter();
   return (
     <nav aria-label="Portal" className="-mx-5 flex items-center overflow-x-auto border-b border-hairline px-5 md:mx-0 md:px-0" data-lenis-prevent>
-      {ITEMS.map(([h, l]) => <Suspense key={h} fallback={<Link href={h} className="px-3 py-3 font-display text-[10px] uppercase tracking-[0.22em] text-taupe">{l}</Link>}><Item href={h} label={l} /></Suspense>)}
+      {ITEMS.filter(([h]) => !limited || ONBOARDING.has(h)).map(([h, l]) => <Suspense key={h} fallback={<Link href={h} className="px-3 py-3 font-display text-[10px] uppercase tracking-[0.22em] text-taupe">{l}</Link>}><Item href={h} label={l} /></Suspense>)}
       <button type="button" onClick={async () => { await signOut({ redirect: false }); router.push("/portal/login"); router.refresh(); }} className="ml-auto whitespace-nowrap px-3 py-3 font-display text-[10px] uppercase tracking-[0.22em] text-taupe hover:text-cognac">Sign out</button>
     </nav>
   );

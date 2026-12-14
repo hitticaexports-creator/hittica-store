@@ -24,7 +24,7 @@ before(async () => {
   O = await import("@/lib/portal/orders");
   for (const k of ["A", "B"]) {
     const user = await P.user.create({ data: { email: `${k.toLowerCase()}@example.test`, role: "FOUNDER", passwordHash: "x" } });
-    const venture = await P.venture.create({ data: { name: `Venture ${k}`, isDemo: true } });
+    const venture = await P.venture.create({ data: { name: `Venture ${k}`, isDemo: true, accessState: "ACTIVE" } });
     await P.ventureMember.create({ data: { ventureId: venture.id, userId: user.id } });
     ids[k] = { actor: { id: user.id, role: "FOUNDER" }, venture };
     await O.adjustStock(staff, venture.id, { sku: "BELT-1", name: "Belt", delta: 10 });
@@ -131,10 +131,13 @@ test("onboarding: qualified only, single-use invite, status link scoped + revoca
   await assert.rejects(() => V.acceptInvite(token, "New Founder", "short"), (e: any) => e.status === 400);
   await V.acceptInvite(token, "New Founder", "a-long-password-1");
   await assert.rejects(() => V.acceptInvite(token, "Again", "a-long-password-1"), (e: any) => e.status === 410);
-  assert.equal((await P.founderApplication.findUnique({ where: { id: app.id } })).status, "PORTAL_ACTIVE");
+  // Accepting only opens the limited onboarding session: no PORTAL_ACTIVE, no operational access.
+  assert.equal((await P.founderApplication.findUnique({ where: { id: app.id } })).status, "PROPOSAL_SIGNED");
+  assert.equal((await P.venture.findUnique({ where: { id: venture.id } })).accessState, "ONBOARDING");
   const user = await P.user.findUnique({ where: { email: "new.founder@example.test" } });
   assert.equal(user.role, "FOUNDER");
-  assert.equal(await core.hasAccess({ id: user.id, role: "FOUNDER" }, venture.id), true);
+  assert.equal(await core.hasAccess({ id: user.id, role: "FOUNDER" }, venture.id), false);
+  assert.equal(await core.hasAccess({ id: user.id, role: "FOUNDER" }, venture.id, P, "onboarding"), true);
   assert.equal(await core.hasAccess({ id: user.id, role: "FOUNDER" }, ids.A.venture.id), false);
 
   const sl = await V.createStatusLink(staff, app.id);

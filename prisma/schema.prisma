@@ -533,11 +533,24 @@ model Venture {
   isDemo        Boolean  @default(false)
   createdAt     DateTime @default(now())
 
+  /// ONBOARDING = billing / messages / documents only; ACTIVE = operational portal (confirmed payment or audited waiver).
+  accessState          String    @default("ONBOARDING")
+  activatedAt          DateTime?
+  activationVia        String? // PAYMENT | WAIVER
+  activatedById        String?
+  waiverReason         String?
+  /// Agreed settlement terms. Null = settlements are not active for this venture.
+  settlementReserveBps Int?
+  termsConfirmedAt     DateTime?
+  termsConfirmedById   String?
+  termsNote            String?
+
   members       VentureMember[]
   invoices      Invoice[]
   settlements   Settlement[]
   socialPosts   SocialPost[]
   importBatches ImportBatch[]
+  ledgerEntries LedgerEntry[]
 }
 
 model VentureMember {
@@ -813,6 +826,8 @@ model Invoice {
   ventureId   String
   venture     Venture       @relation(fields: [ventureId], references: [id], onDelete: Cascade)
   number      String        @unique
+  /// ONBOARDING (launch fee) | REIMBURSEMENT (inventory) | OTHER. Never part of customer sales.
+  kind        String        @default("OTHER")
   currency    String        @default("USD")
   lines       Json
   totalCents  Int
@@ -856,28 +871,31 @@ enum SettlementStatus {
 
 /// One per venture per calendar month. Figures are computed by the server; SIGNED_OFF rows are frozen (trigger).
 model Settlement {
-  id                 String           @id @default(cuid())
-  ventureId          String
-  venture            Venture          @relation(fields: [ventureId], references: [id], onDelete: Cascade)
-  period             String // YYYY-MM
-  currency           String
-  status             SettlementStatus @default(DRAFT)
-  grossCents         Int
-  refundsCents       Int
-  costs              Json
-  costsCents         Int
-  reserveBps         Int
-  reserveCents       Int
-  distributableCents Int
-  hitticaCents       Int
-  founderCents       Int
-  roundingNote       String?
-  isDemo             Boolean          @default(false)
-  preparedById       String?
-  signedOffById      String?
-  signedOffAt        DateTime?
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
+  id                      String           @id @default(cuid())
+  ventureId               String
+  venture                 Venture          @relation(fields: [ventureId], references: [id], onDelete: Cascade)
+  period                  String // YYYY-MM
+  currency                String
+  status                  SettlementStatus @default(DRAFT)
+  grossCents              Int
+  refundsCents            Int
+  costs                   Json
+  costsCents              Int
+  reserveBps              Int
+  reserveCents            Int
+  distributableCents      Int
+  hitticaCents            Int
+  founderCents            Int
+  roundingNote            String?
+  lossBroughtForwardCents Int              @default(0)
+  lossCarriedForwardCents Int              @default(0)
+  entryCount              Int              @default(0)
+  isDemo                  Boolean          @default(false)
+  preparedById            String?
+  signedOffById           String?
+  signedOffAt             DateTime?
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
 
   @@unique([ventureId, period])
 }
@@ -929,4 +947,32 @@ model MetricPoint {
   value     Int
 
   @@index([ventureId, kind, date])
+}
+
+/// Cash-close record: the only input to a settlement. Receipts are cleared money from customers (never shipments),
+/// refunds are money actually returned, costs are confirmed eligible costs. Onboarding fees and inventory
+/// reimbursements are invoices, not ledger entries. Confirmed entries are permanent; a signed-off period freezes them.
+model LedgerEntry {
+  id              String    @id @default(cuid())
+  ventureId       String
+  venture         Venture   @relation(fields: [ventureId], references: [id], onDelete: Cascade)
+  kind            String // RECEIPT | REFUND | COST
+  occurredOn      DateTime
+  period          String // YYYY-MM of occurredOn (UTC)
+  currency        String
+  /// Money amount. RECEIPT/REFUND: cleared cash. COST: the cost.
+  amountCents     Int
+  /// Indirect tax included in a RECEIPT/REFUND amount; it is not revenue. 0 for costs.
+  taxCents        Int       @default(0)
+  customerOrderId String?
+  reference       String // bank / processor / supplier reference (required)
+  label           String
+  confirmedAt     DateTime?
+  confirmedById   String?
+  settlementId    String?
+  isDemo          Boolean   @default(false)
+  enteredById     String?
+  createdAt       DateTime  @default(now())
+
+  @@index([ventureId, period])
 }

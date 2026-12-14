@@ -10,7 +10,7 @@ const dir = mkdtempSync(path.join(tmpdir(), "hittica-fin-"));
 process.env.DATABASE_URL = `file:${path.join(dir, "t.db").replace(/\\/g, "/")}`;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-let P: any, F: any, SO: any, AN: any, O: any, AD: any;
+let P: any, F: any, SO: any, AN: any, O: any, AD: any, OB: any, V: any;
 const staff = { id: "staff1", role: "ADMIN" };
 const finance = { id: "fin1", role: "FINANCE" };
 const catalogue = { id: "cat1", role: "CATALOGUE_STAFF" };
@@ -26,9 +26,11 @@ before(async () => {
   AN = await import("@/lib/portal/analytics");
   O = await import("@/lib/portal/orders");
   AD = await import("@/lib/integrations/adapters");
+  OB = await import("@/lib/portal/onboarding");
+  V = await import("@/lib/portal/ventures");
   for (const k of ["A", "B"]) {
     const user = await P.user.create({ data: { email: `${k.toLowerCase()}@fin.test`, role: "FOUNDER", passwordHash: "x" } });
-    const venture = await P.venture.create({ data: { name: `Venture ${k}`, isDemo: true } });
+    const venture = await P.venture.create({ data: { name: `Venture ${k}`, isDemo: true, accessState: "ACTIVE" } });
     await P.ventureMember.create({ data: { ventureId: venture.id, userId: user.id } });
     T[k] = { actor: { id: user.id, role: "FOUNDER" }, venture };
     await O.adjustStock(staff, venture.id, { sku: "BELT-1", name: "Belt", delta: 50 });
@@ -93,41 +95,88 @@ test("payments: idempotent replay, amount/currency checked on the server, state 
   await assert.rejects(() => F.voidInvoice(finance, inv.id), status(409));
 });
 
-test("settlement: 50:50 after refunds, costs and reserve; odd cent to Hittica; frozen once signed off; no overlap with other tenants", async () => {
-  // pure cents rule
-  const s = F.splitSettlement(100001, 1000, 20000, 1000); // pool 79001, reserve floor(7900.1)=7900, distributable 71101
-  assert.deepEqual([s.pool, s.reserveCents, s.distributableCents, s.founderCents, s.hitticaCents], [79001, 7900, 71101, 35550, 35551]);
-  assert.match(s.roundingNote, /Odd cent/);
-  for (let g = 0; g < 300; g++) { const x = F.splitSettlement(g * 37, g, g * 3, 1000); assert.equal(x.founderCents + x.hitticaCents, x.distributableCents); }
-  const loss = F.splitSettlement(1000, 0, 5000, 1000);
-  assert.deepEqual([loss.distributableCents, loss.founderCents, loss.hitticaCents, loss.reserveCents], [0, 0, 0, 0]);
+test("settlement rule (pure): equal split, odd cent to reserve, losses carried forward", () => {
+  const a = F.splitSettlement(79001, 0, 1000); // reserve 7900, rest 71101 → 35550 each, odd cent into reserve
+  assert.deepEqual([a.reserveCents, a.founderCents, a.hitticaCents, a.distributableCents, a.lossCarriedForwardCents], [7901, 35550, 35550, 71100, 0]);
+  assert.equal(a.founderCents + a.hitticaCents + a.reserveCents, 79001);
+  assert.match(a.roundingNote, /reserve/);
+  const loss = F.splitSettlement(-5000, 0, 1000);
+  assert.deepEqual([loss.distributableCents, loss.founderCents, loss.hitticaCents, loss.reserveCents, loss.lossCarriedForwardCents], [0, 0, 0, 0, 5000]);
+  assert.equal(F.splitSettlement(3000, 5000, 1000).lossCarriedForwardCents, 2000); // profit smaller than the carried loss
+  assert.equal(F.splitSettlement(5000, 5000, 1000).distributableCents, 0);
+  const after = F.splitSettlement(20000, 5000, 1000); // loss month then profit month
+  assert.deepEqual([after.net, after.reserveCents, after.founderCents, after.hitticaCents], [15000, 1500, 6750, 6750]);
+  for (let g = -200; g < 600; g++) for (const bps of [0, 1000, 1234, 5000]) {
+    const x = F.splitSettlement(g * 37, 11, bps);
+    if (x.net > 0) assert.equal(x.founderCents + x.hitticaCents + x.reserveCents, x.net);
+    assert.equal(x.founderCents, x.hitticaCents); // never silently favour a party
+  }
+});
 
-  // DB-backed: approved + shipped + part-returned order in the current month
-  const vid = T.A.venture.id;
-  const o = await O.createCustomerOrder(T.A.actor, vid, { customer: "Demo", lines: [{ sku: "BELT-1", quantity: 4, unitCents: 25000 }], isDemo: true }); // 100000
-  const placed = await O.createCustomerOrder(T.A.actor, vid, { customer: "Not approved", lines: [{ sku: "BELT-1", quantity: 1, unitCents: 99999 }], isDemo: true });
-  await O.approveOrder(T.A.actor, o.id);
-  const line = (await P.customerOrderLine.findFirst({ where: { orderId: o.id } })).id;
-  await O.createShipment(staff, o.id, { carrier: "UPS", tracking: "TRK-FIN", lines: [{ orderLineId: line, quantity: 2 }] });
-  const ret = await O.createReturn(T.A.actor, o.id, { lines: [{ orderLineId: line, quantity: 1 }] });
-  await O.receiveReturn(staff, ret.id, 25000);
-  const period = new Date().toISOString().slice(0, 7);
-  const st = await F.prepareSettlement(finance, vid, { period, costs: [{ label: "Production", cents: 30000 }, { label: "Packaging", cents: 1 }] });
-  // gross excludes the unapproved order; refund counted once; pool = 100000-25000-30001 = 44999; reserve 4499; distributable 40500
-  assert.deepEqual([st.grossCents, st.refundsCents, st.costsCents, st.reserveCents, st.distributableCents, st.founderCents, st.hitticaCents], [100000, 25000, 30001, 4499, 40500, 20250, 20250]);
-  void placed;
-  const again = await F.prepareSettlement(finance, vid, { period, costs: [{ label: "Production", cents: 30001 }] }); // recalculation while draft updates in place
-  assert.equal(again.id, st.id); assert.equal(await P.settlement.count({ where: { ventureId: vid, period } }), 1);
-  assert.equal((await F.loadSettlements(T.A.actor, vid)).length, 0); // founders don't see drafts
-  await F.signOffSettlement(finance, st.id);
-  assert.equal((await F.loadSettlements(T.A.actor, vid)).length, 1);
-  await assert.rejects(() => F.signOffSettlement(finance, st.id), status(409));
-  await assert.rejects(() => F.prepareSettlement(finance, vid, { period, costs: [] }), status(409));
-  await assert.rejects(() => P.settlement.update({ where: { id: st.id }, data: { founderCents: 1 } }));
-  await assert.rejects(() => F.loadSettlements(T.B.actor, vid), denied);
-  const other = await F.prepareSettlement(finance, T.B.venture.id, { period, costs: [] });
-  assert.equal(other.grossCents, 0);
-  await assert.rejects(() => F.prepareSettlement(finance, vid, { period: "2026-13", costs: [] }), status(400));
+test("settlement (DB): cleared cash only, loss then profit month, chronological close, frozen rows, terms gate", async () => {
+  const mo = (back: number) => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - back); return d.toISOString().slice(0, 7); };
+  const [m1, m2] = [mo(2), mo(1)];
+  const venture = await P.venture.create({ data: { name: "Venture C", isDemo: true, accessState: "ACTIVE" } });
+  const vid = venture.id;
+  const entry = (kind: string, day: string, amt: number, extra: any = {}) => F.recordLedgerEntry(finance, vid, { kind, occurredOn: day, amountCents: amt, reference: "BANK-REF-1", label: `${kind} test`, ...extra });
+  const ok = async (kind: string, day: string, amt: number, extra: any = {}) => { const e = await entry(kind, day, amt, extra); await F.confirmLedgerEntry(finance, e.id); return e; };
+
+  // an approved, shipped order that has NOT been paid contributes nothing
+  await P.stockItem.create({ data: { ventureId: vid, sku: "BELT-1", name: "Belt", onHand: 10 } });
+  const order = await O.createCustomerOrder(staff, vid, { customer: "Unpaid", lines: [{ sku: "BELT-1", quantity: 2, unitCents: 50000 }], isDemo: true });
+  await O.approveOrder(staff, order.id);
+  const line = (await P.customerOrderLine.findFirst({ where: { orderId: order.id } })).id;
+  await O.createShipment(staff, order.id, { carrier: "UPS", tracking: "TRK-C1", lines: [{ orderLineId: line, quantity: 2 }] });
+
+  // terms gate
+  await assert.rejects(() => F.prepareSettlement(finance, vid, { period: m1 }), status(409));
+  await assert.rejects(() => F.confirmSettlementTerms(finance, vid, { reserveBps: 1000, note: "Agreement dated today" }), status(403)); // admin only
+  await assert.rejects(() => F.confirmSettlementTerms(staff, vid, { reserveBps: 9000, note: "Agreement dated today" }), status(400));
+  await F.confirmSettlementTerms(staff, vid, { reserveBps: 1000, note: "Agreement ref DEMO-1" });
+
+  // onboarding fee and inventory reimbursement are invoices: they never enter gross
+  const onboarding = await F.createInvoice(finance, vid, { kind: "ONBOARDING", lines: [{ description: "Launch fee", quantity: 1, unitCents: 99900 }] });
+  await F.issueInvoice(finance, onboarding.id);
+  await F.recordPayment(finance, onboarding.id, { amountCents: 99900, currency: "USD", method: "MANUAL", reference: "BANK-ONB-1", idempotencyKey: "onb-pay-key-0001" });
+
+  // month 1: a loss. Unconfirmed entries block sign-off; confirmed ones are permanent.
+  await ok("RECEIPT", `${m1}-10`, 10000);
+  await ok("COST", `${m1}-12`, 30000);
+  const stray = await entry("RECEIPT", `${m1}-14`, 5000);
+  const s1 = await F.prepareSettlement(finance, vid, { period: m1 });
+  assert.deepEqual([s1.grossCents, s1.costsCents, s1.distributableCents, s1.lossCarriedForwardCents, s1.entryCount], [10000, 30000, 0, 20000, 2]);
+  await assert.rejects(() => F.signOffSettlement(finance, s1.id), status(409)); // unconfirmed entry
+  await F.deleteLedgerEntry(finance, stray.id);
+  const confirmed = await P.ledgerEntry.findFirst({ where: { ventureId: vid, kind: "COST" } });
+  await assert.rejects(() => P.ledgerEntry.update({ where: { id: confirmed.id }, data: { amountCents: 1 } }));
+  await assert.rejects(() => P.ledgerEntry.delete({ where: { id: confirmed.id } }));
+  await assert.rejects(() => F.deleteLedgerEntry(finance, confirmed.id), status(409));
+  await assert.rejects(() => F.prepareSettlement(finance, vid, { period: m2 }), status(409)); // chronological: m1 first
+  await F.signOffSettlement(finance, s1.id);
+  await assert.rejects(() => P.ledgerEntry.update({ where: { id: confirmed.id }, data: { confirmedAt: null } })); // frozen with the settlement
+  await assert.rejects(() => entry("COST", `${m1}-20`, 100), status(409)); // closed month
+  await assert.rejects(() => F.prepareSettlement(finance, vid, { period: m1 }), status(409));
+  await assert.rejects(() => F.confirmSettlementTerms(staff, vid, { reserveBps: 500, note: "Changing terms later" }), status(409));
+
+  // month 2: profit; losses brought forward come off first; odd cent goes to the reserve
+  const other = await O.createCustomerOrder(staff, T.A.venture.id, { customer: "Other tenant", lines: [{ sku: "BELT-1", quantity: 1, unitCents: 1000 }], isDemo: true });
+  await assert.rejects(() => entry("RECEIPT", `${m2}-05`, 1000, { customerOrderId: other.id }), status(422)); // indirect id from another venture
+  await ok("RECEIPT", `${m2}-05`, 40001, { taxCents: 1, customerOrderId: order.id }); // part-payment of the order
+  await assert.rejects(() => entry("RECEIPT", `${m2}-06`, 70000, { customerOrderId: order.id }), status(422)); // over-collection
+  await ok("REFUND", `${m2}-08`, 2000);
+  await ok("COST", `${m2}-09`, 2999);
+  const s2 = await F.prepareSettlement(finance, vid, { period: m2 });
+  assert.deepEqual([s2.grossCents, s2.refundsCents, s2.costsCents, s2.lossBroughtForwardCents, s2.reserveCents, s2.distributableCents, s2.founderCents, s2.hitticaCents, s2.lossCarriedForwardCents], [40000, 2000, 2999, 20000, 1501, 13500, 6750, 6750, 0]);
+  assert.equal(s2.founderCents + s2.hitticaCents + s2.reserveCents, 40000 - 2000 - 2999 - 20000);
+  await ok("COST", `${m2}-20`, 1); // inputs change after the draft was calculated
+  await assert.rejects(() => F.signOffSettlement(finance, s2.id), status(409));
+  const s2b = await F.prepareSettlement(finance, vid, { period: m2 });
+  assert.deepEqual([s2b.costsCents, s2b.reserveCents, s2b.founderCents, s2b.hitticaCents], [3000, 1500, 6750, 6750]);
+  await F.signOffSettlement(finance, s2b.id);
+  await assert.rejects(() => F.signOffSettlement(finance, s2b.id), status(409));
+  await assert.rejects(() => P.settlement.update({ where: { id: s2b.id }, data: { founderCents: 1 } }));
+  await assert.rejects(() => F.prepareSettlement(finance, vid, { period: `${new Date().getUTCFullYear() + 1}-01` }), status(400)); // future month
+  assert.equal(F.PAYOUTS_ENABLED, false);
 });
 
 test("social calendar: staff draft → founder approves in own tenant only; nothing auto-posts", async () => {
@@ -190,4 +239,137 @@ test("adapters never claim a connection and stay off without credentials or flag
   assert.equal(keyed.find((a: any) => a.id === "stripe").state, "off");
   assert.equal(keyed.find((a: any) => a.id === "shopify").state, "not_built");
   for (const a of keyed) assert.equal(a.connected, false);
+});
+
+const mkApp = (status: string, isTest = true) => P.founderApplication.create({ data: { reference: `HF-G${Math.random().toString(36).slice(2, 8).toUpperCase()}`, idempotencyKey: `g${Math.random().toString(36).slice(2)}0123456789`, fullName: "Guard Founder", email: `g-${Math.random().toString(36).slice(2)}@example.test`, country: "IE", track: "CATALOG", stage: "IDEA", message: "m".repeat(30), status, isTest } });
+const invited = async (status = "PROPOSAL_SIGNED", isTest = true) => {
+  const app = await mkApp(status, isTest);
+  const venture = await V.createVenture(staff, app.id);
+  const email = `inv-${Math.random().toString(36).slice(2)}@example.test`;
+  const { token } = await V.createInvite(staff, venture.id, email);
+  return { app, venture, email, token };
+};
+
+test("invite acceptance re-checks eligibility and expiry in the transaction; dead applications are never revived", async () => {
+  for (const dead of ["CLOSED", "DECLINED"]) {
+    const x = await invited();
+    assert.ok(await V.inviteDetails(x.token));
+    await P.founderApplication.update({ where: { id: x.app.id }, data: { status: dead } });
+    assert.equal(await V.inviteDetails(x.token), null);
+    await assert.rejects(() => V.acceptInvite(x.token, "Dead Founder", "a-long-password-1"), status(410));
+    assert.equal(await P.user.findUnique({ where: { email: x.email } }), null);
+    assert.equal((await P.founderApplication.findUnique({ where: { id: x.app.id } })).status, dead);
+    await assert.rejects(() => V.createInvite(staff, x.venture.id, "again@example.test"), status(409));
+    await assert.rejects(() => OB.waiveOnboarding(staff, x.venture.id, "Trying to revive a dead application"), status(409));
+  }
+  const expired = await invited();
+  await P.accessLink.updateMany({ where: { ventureId: expired.venture.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+  await assert.rejects(() => V.acceptInvite(expired.token, "Late Founder", "a-long-password-1"), status(410));
+  const revoked = await invited();
+  await P.accessLink.updateMany({ where: { ventureId: revoked.venture.id }, data: { revokedAt: new Date() } });
+  await assert.rejects(() => V.acceptInvite(revoked.token, "Revoked Founder", "a-long-password-1"), status(410));
+  // two simultaneous accepts: exactly one account
+  const race = await invited();
+  const res = await Promise.allSettled([V.acceptInvite(race.token, "Racer One", "a-long-password-1"), V.acceptInvite(race.token, "Racer Two", "a-long-password-2")]);
+  assert.equal(res.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal(await P.user.count({ where: { email: race.email } }), 1);
+});
+
+test("an existing verified retail account is never converted or silently linked", async () => {
+  const app = await mkApp("PROPOSAL_SIGNED");
+  const venture = await V.createVenture(staff, app.id);
+  await P.user.create({ data: { email: "shopper@example.test", role: "CUSTOMER", passwordHash: "x", emailVerified: new Date() } });
+  await assert.rejects(() => V.createInvite(staff, venture.id, "Shopper@Example.test"), status(409));
+  // a link that was minted before the retail account existed: acceptance refuses and does not burn the link
+  const { token } = await V.createInvite(staff, venture.id, "later@example.test");
+  await P.user.create({ data: { email: "later@example.test", role: "CUSTOMER", passwordHash: "x", emailVerified: new Date() } });
+  await assert.rejects(() => V.acceptInvite(token, "Later Person", "a-long-password-1"), status(409));
+  assert.equal((await P.accessLink.findFirst({ where: { ventureId: venture.id, email: "later@example.test" } })).usedAt, null);
+  assert.equal((await P.user.findUnique({ where: { email: "later@example.test" } })).role, "CUSTOMER");
+  assert.equal(await P.ventureMember.count({ where: { ventureId: venture.id } }), 0);
+});
+
+test("onboarding session is limited until a confirmed MANUAL payment or an audited waiver", async () => {
+  const x = await invited("PROPOSAL_SIGNED", false); // a real (non-demo) venture
+  await V.acceptInvite(x.token, "New Founder", "a-long-password-1");
+  const user = await P.user.findUnique({ where: { email: x.email } });
+  const f = { id: user.id, role: "FOUNDER" };
+  const vid = x.venture.id;
+  const SP = await import("@/lib/portal/portal");
+  const Q = await import("@/lib/portal/queries");
+  // limited: billing, messages, documents yes; operational no
+  await SP.postMessage(f, vid, "Hello team, ready to start");
+  assert.equal((await Q.loadMessages(f, vid)).length, 1);
+  await Q.loadDocuments(f, vid);
+  assert.deepEqual(await F.loadInvoices(f, vid), []);
+  await assert.rejects(() => Q.loadApprovals(f, vid), denied);
+  await assert.rejects(() => Q.loadOrders(f, vid), denied);
+  await assert.rejects(() => F.loadSettlements(f, vid), denied);
+  await assert.rejects(() => SO.loadCalendar(f, vid), denied);
+  await assert.rejects(() => AN.loadAnalytics(f, vid, { kind: "SALES" }), denied);
+  await assert.rejects(() => SP.requestSupplyOrder(f, vid, { kind: "SAMPLE", brief: "Samples before payment", lines: [{ sku: "A1", name: "x", quantity: 1 }] }), denied);
+
+  // onboarding invoice: one only (no duplicate charge)
+  const inv = await F.createInvoice(finance, vid, { kind: "ONBOARDING", lines: [{ description: "Launch fee", quantity: 1, unitCents: 99900 }] });
+  await assert.rejects(() => F.createInvoice(finance, vid, { kind: "ONBOARDING", lines: [{ description: "Launch fee", quantity: 1, unitCents: 99900 }] }), status(409));
+  await assert.rejects(() => P.invoice.create({ data: { ventureId: vid, number: "INV-DUPLICATE", kind: "ONBOARDING", currency: "USD", lines: [], totalCents: 1 } })); // DB index agrees
+  await F.createInvoice(finance, vid, { kind: "REIMBURSEMENT", lines: [{ description: "Inventory", quantity: 1, unitCents: 5000 }] }); // other kinds unaffected
+  await F.issueInvoice(finance, inv.id);
+  assert.equal((await F.loadInvoices(f, vid)).length, 1); // founder sees issued, not drafts
+  const manual = (amt: number, key: string, reference: string | null) => F.recordPayment(finance, inv.id, { amountCents: amt, currency: "USD", method: "MANUAL", reference, idempotencyKey: key });
+  await assert.rejects(() => F.recordPayment(finance, inv.id, { amountCents: 99900, currency: "USD", method: "TEST", idempotencyKey: "onb-test-key-0001" }), status(422)); // test records are demo-only
+  await assert.rejects(() => manual(99900, "onb-man-key-0001", null), status(400)); // manual needs a reconciled reference
+  const part = await manual(50000, "onb-man-key-0002", "BANK-1001");
+  assert.equal(part.activated, false);
+  assert.equal((await P.venture.findUnique({ where: { id: vid } })).accessState, "ONBOARDING");
+  const full = await manual(49900, "onb-man-key-0003", "BANK-1002");
+  assert.equal(full.activated, true);
+  assert.equal((await P.venture.findUnique({ where: { id: vid } })).activationVia, "PAYMENT");
+  assert.equal((await P.founderApplication.findUnique({ where: { id: x.app.id } })).status, "PORTAL_ACTIVE");
+  assert.deepEqual(await Q.loadOrders(f, vid), { orders: [], returns: [] }); // operational now
+  assert.ok(await P.auditEvent.findFirst({ where: { ventureId: vid, action: "venture.activated_by_payment" } }));
+});
+
+test("a TEST payment never activates; the waiver is admin-only, reasoned, audited and once", async () => {
+  const demo = await invited("PROPOSAL_SIGNED", true); // demo venture: TEST allowed
+  await V.acceptInvite(demo.token, "Demo Founder", "a-long-password-1");
+  const inv = await F.createInvoice(finance, demo.venture.id, { kind: "ONBOARDING", lines: [{ description: "Launch fee", quantity: 1, unitCents: 99900 }] });
+  await F.issueInvoice(finance, inv.id);
+  const r = await F.recordPayment(finance, inv.id, { amountCents: 99900, currency: "USD", method: "TEST", idempotencyKey: "demo-test-key-0001" });
+  assert.equal(r.invoice.status, "PAID"); assert.equal(r.activated, false);
+  assert.equal((await P.venture.findUnique({ where: { id: demo.venture.id } })).accessState, "ONBOARDING");
+  await assert.rejects(() => OB.waiveOnboarding(finance, demo.venture.id, "Finance may not waive onboarding"), status(403));
+  await assert.rejects(() => OB.waiveOnboarding(staff, demo.venture.id, "too short"), status(400));
+  await OB.waiveOnboarding(staff, demo.venture.id, "Owner agreed in writing to start before payment");
+  const v = await P.venture.findUnique({ where: { id: demo.venture.id } });
+  assert.deepEqual([v.accessState, v.activationVia, v.activatedById], ["ACTIVE", "WAIVER", "staff1"]);
+  assert.match(v.waiverReason, /Owner agreed/);
+  assert.equal((await P.founderApplication.findUnique({ where: { id: demo.app.id } })).status, "PORTAL_ACTIVE");
+  assert.ok(await P.auditEvent.findFirst({ where: { ventureId: demo.venture.id, action: "venture.activated_by_waiver" } }));
+  await assert.rejects(() => OB.waiveOnboarding(staff, demo.venture.id, "Second waiver attempt here"), status(409));
+});
+
+test("failed document save leaves no orphaned private file", async () => {
+  const { readdirSync, mkdtempSync: mk } = await import("node:fs");
+  const SP = await import("@/lib/portal/portal");
+  const priv = mk(path.join(tmpdir(), "hittica-private-"));
+  process.env.PRIVATE_DIR = priv;
+  const count = () => { try { return readdirSync(path.join(priv, "documents")).length; } catch { return 0; } };
+  const before = count();
+  await assert.rejects(() => SP.addDocument(T.A.actor, "no-such-venture", { title: "Doc title", kind: "OTHER", fileName: "a.pdf", data: Buffer.from("%PDF-1.4 x") }), denied);
+  await assert.rejects(() => SP.addDocument(T.A.actor, T.A.venture.id, { title: "x", kind: "OTHER", fileName: "a.pdf", data: Buffer.from("%PDF-1.4 x") }), status(400)); // bad title: rejected before disk
+  assert.equal(count(), before);
+  // force the DB write to fail after the file exists
+  await P.$executeRawUnsafe('CREATE TRIGGER "test_fail_doc" BEFORE INSERT ON "VentureDocument" BEGIN SELECT RAISE(ABORT, \'simulated DB failure\'); END');
+  await assert.rejects(() => SP.addDocument(T.A.actor, T.A.venture.id, { title: "Valid title", kind: "OTHER", fileName: "a.pdf", data: Buffer.from("%PDF-1.4 x") }), () => true);
+  await P.$executeRawUnsafe('DROP TRIGGER "test_fail_doc"');
+  assert.equal(count(), before);
+  await SP.addDocument(T.A.actor, T.A.venture.id, { title: "Valid title", kind: "OTHER", fileName: "a.pdf", data: Buffer.from("%PDF-1.4 x") });
+  assert.equal(count(), before + 1);
+  delete process.env.PRIVATE_DIR;
+});
+
+test("every integrity trigger survives the full migration chain", async () => {
+  const names = (await P.$queryRawUnsafe("select name from sqlite_master where type='trigger'")).map((r: any) => r.name);
+  for (const t of ["AuditEvent_no_update", "AuditEvent_no_delete", "StockMovement_no_update", "StockMovement_no_delete", "Payment_no_update", "Payment_no_delete", "Settlement_frozen_update", "Settlement_frozen_delete", "LedgerEntry_frozen", "LedgerEntry_core_immutable", "LedgerEntry_no_delete_confirmed"]) assert.ok(names.includes(t), `missing trigger ${t}`);
 });
