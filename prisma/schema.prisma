@@ -15,6 +15,10 @@ datasource db {
 enum Role {
   CUSTOMER
   CATALOGUE_STAFF
+  /// Hittica Partners founder: signs in to the portal; scoped to ventures they are a member of
+  FOUNDER
+  /// Finance actions only (invoices, payments, settlements)
+  FINANCE
   ADMIN
 }
 
@@ -85,6 +89,7 @@ model User {
   supportTickets SupportTicket[]
   addresses      Address[]
   ticketReplies  TicketReply[]
+  ventures       VentureMember[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -511,4 +516,277 @@ model PartnerRfqItem {
   quantity    Int
 
   @@index([rfqId])
+}
+
+/* ═════════════ Hittica Partners — Phase 2: venture portal ═════════════
+ * Tenant = Venture. Every tenant table carries ventureId and is only ever read through lib/portal/access. */
+
+model Venture {
+  id            String   @id @default(cuid())
+  name          String
+  /// Origin application (qualified founder) — one venture per application
+  applicationId String?  @unique
+  currency      String   @default("USD")
+  /// Local fixtures / demo data: never real customers
+  isDemo        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  members VentureMember[]
+}
+
+model VentureMember {
+  id        String   @id @default(cuid())
+  venture   Venture  @relation(fields: [ventureId], references: [id], onDelete: Cascade)
+  ventureId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  /// "OWNER" | "MANAGER"
+  role      String   @default("OWNER")
+  createdAt DateTime @default(now())
+
+  @@unique([ventureId, userId])
+  @@index([userId])
+}
+
+/// Opaque, scoped, revocable link. Only a hash of the token is stored. kind: "INVITE" (portal onboarding,
+/// scoped to one venture + email) | "STATUS" (read-only application status, scoped to one application).
+model AccessLink {
+  id            String    @id @default(cuid())
+  kind          String
+  tokenHash     String    @unique
+  ventureId     String?
+  applicationId String?
+  email         String?
+  expiresAt     DateTime
+  usedAt        DateTime?
+  revokedAt     DateTime?
+  lastUsedAt    DateTime?
+  createdById   String
+  createdAt     DateTime  @default(now())
+
+  @@index([kind, ventureId])
+  @@index([kind, applicationId])
+}
+
+/// Append-only audit trail. UPDATE and DELETE are blocked by database triggers (see migration).
+model AuditEvent {
+  id         String   @id @default(cuid())
+  at         DateTime @default(now())
+  /// "FOUNDER" | "STAFF" | "SYSTEM" | "PUBLIC"
+  actorType  String
+  actorId    String?
+  ventureId  String?
+  action     String
+  entityType String
+  entityId   String
+  meta       Json     @default("{}")
+
+  @@index([ventureId, at])
+  @@index([entityType, entityId])
+}
+
+model Milestone {
+  id          String    @id @default(cuid())
+  ventureId   String
+  title       String
+  detail      String?
+  dueAt       DateTime?
+  /// "PENDING" | "IN_PROGRESS" | "DONE" | "BLOCKED"
+  status      String    @default("PENDING")
+  sortOrder   Int       @default(0)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([ventureId, sortOrder])
+}
+
+/// Branding / sample / store approvals the founder must decide.
+model Approval {
+  id         String    @id @default(cuid())
+  ventureId  String
+  /// "BRANDING" | "SAMPLE" | "STORE"
+  kind       String
+  title      String
+  detail     String?
+  documentId String?
+  /// "PENDING" | "APPROVED" | "CHANGES_REQUESTED"
+  status     String    @default("PENDING")
+  comment    String?
+  decidedById String?
+  decidedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([ventureId, status])
+}
+
+model VentureDocument {
+  id           String   @id @default(cuid())
+  ventureId    String
+  title        String
+  /// "CONTRACT" | "PROPOSAL" | "ARTWORK" | "INVOICE" | "OTHER"
+  kind         String   @default("OTHER")
+  fileName     String
+  mime         String
+  size         Int
+  /// File name inside the private documents directory (never a public path)
+  storageKey   String   @unique
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  @@index([ventureId, createdAt])
+}
+
+model VentureMessage {
+  id        String   @id @default(cuid())
+  ventureId String
+  authorId  String
+  fromStaff Boolean  @default(false)
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([ventureId, createdAt])
+}
+
+model SupplyOrder {
+  id          String    @id @default(cuid())
+  ventureId   String
+  reference   String    @unique
+  /// "SAMPLE" | "CUSTOM" | "PACKAGING" | "REORDER"
+  kind        String
+  /// REQUESTED → QUOTED → APPROVED → IN_PRODUCTION → READY → RECEIVED (or DECLINED / CANCELLED)
+  status      String    @default("REQUESTED")
+  brief       String
+  quoteCents  Int?
+  currency    String    @default("USD")
+  quoteNote   String?
+  quotedAt    DateTime?
+  approvedById String?
+  approvedAt  DateTime?
+  isDemo      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  lines SupplyOrderLine[]
+
+  @@index([ventureId, status])
+}
+
+model SupplyOrderLine {
+  id       String      @id @default(cuid())
+  order    SupplyOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId  String
+  sku      String
+  name     String
+  quantity Int
+}
+
+model StockItem {
+  id        String @id @default(cuid())
+  ventureId String
+  sku       String
+  name      String
+  onHand    Int    @default(0)
+  reserved  Int    @default(0)
+  inbound   Int    @default(0)
+
+  @@unique([ventureId, sku])
+}
+
+/// Append-only stock ledger. (refType, refId, type, stockItemId) is unique, so a business event
+/// (a return restock, a shipment, a receipt) can only ever post once.
+model StockMovement {
+  id          String   @id @default(cuid())
+  ventureId   String
+  stockItemId String
+  /// INBOUND | RECEIPT | RESERVE | RELEASE | SHIP | RETURN_RESTOCK | ADJUST
+  type        String
+  quantity    Int
+  refType     String
+  refId       String
+  actorId     String?
+  createdAt   DateTime @default(now())
+
+  @@unique([refType, refId, type, stockItemId])
+  @@index([ventureId, createdAt])
+}
+
+/// The venture's own customers' orders — separate from Hittica retail orders and from supply orders.
+model CustomerOrder {
+  id         String   @id @default(cuid())
+  ventureId  String
+  reference  String   @unique
+  customer   String
+  channel    String   @default("WEBSITE")
+  /// PLACED → APPROVED → PARTIALLY_SHIPPED → SHIPPED (or CANCELLED)
+  status     String   @default("PLACED")
+  currency   String   @default("USD")
+  totalCents Int
+  isDemo     Boolean  @default(false)
+  orderedAt  DateTime @default(now())
+
+  lines     CustomerOrderLine[]
+  shipments Shipment[]
+  returns   ReturnRecord[]
+
+  @@index([ventureId, status])
+}
+
+model CustomerOrderLine {
+  id         String        @id @default(cuid())
+  order      CustomerOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId    String
+  sku        String
+  name       String
+  quantity   Int
+  unitCents  Int
+  shippedQty Int           @default(0)
+  returnedQty Int          @default(0)
+}
+
+model Shipment {
+  id        String        @id @default(cuid())
+  ventureId String
+  order     CustomerOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId   String
+  carrier   String
+  tracking  String
+  shippedAt DateTime      @default(now())
+
+  lines ShipmentLine[]
+
+  @@index([ventureId, orderId])
+}
+
+model ShipmentLine {
+  id          String   @id @default(cuid())
+  shipment    Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  shipmentId  String
+  orderLineId String
+  quantity    Int
+}
+
+model ReturnRecord {
+  id          String        @id @default(cuid())
+  ventureId   String
+  order       CustomerOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId     String
+  reference   String        @unique
+  reason      String?
+  /// REQUESTED → RECEIVED → RESTOCKED (or REJECTED)
+  status      String        @default("REQUESTED")
+  refundCents Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  lines ReturnLine[]
+
+  @@index([ventureId, status])
+}
+
+model ReturnLine {
+  id          String       @id @default(cuid())
+  return      ReturnRecord @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  returnId    String
+  orderLineId String
+  quantity    Int
 }

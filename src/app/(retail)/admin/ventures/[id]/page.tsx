@@ -1,0 +1,44 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { PageHeader, Skeleton } from "@/components/admin/ui";
+import ActionForm from "@/components/portal/ActionForm";
+import { Milestones } from "@/components/portal/panels";
+import { Badge, Demo, Panel, input, lab, when } from "@/components/portal/ui";
+import { inviteAction, revokeLinkAction } from "@/lib/portal/actions";
+import { overview } from "@/lib/portal/portal";
+import { loadTimeline } from "@/lib/portal/queries";
+import { requireStaffPage } from "@/lib/portal/session";
+import { prisma } from "@/lib/prisma";
+
+async function Content({ params }: { params: Promise<{ id: string }> }) {
+  const staff = await requireStaffPage();
+  const { id } = await params;
+  const v = await prisma.venture.findUnique({ where: { id }, include: { members: { include: { user: { select: { email: true, name: true } } } } } });
+  if (!v) notFound();
+  const [o, events, links] = await Promise.all([
+    overview(staff, id), loadTimeline(staff, id, 25),
+    prisma.accessLink.findMany({ where: { ventureId: id, kind: "INVITE" }, orderBy: { createdAt: "desc" }, take: 10 }),
+  ]);
+  return (
+    <>
+      <PageHeader eyebrow="Venture" title={v.name} description={v.isDemo ? "Demo venture: local fixture data, no real customers." : "Founder workspace."} />
+      <Panel title="Portal access" kicker="Invite · members">
+        <ul className="grid gap-2 text-sm">{v.members.map((m) => <li key={m.id}>{m.user.name ?? m.user.email} <span className="text-taupe">· {m.user.email} · {m.role}</span></li>)}{v.members.length === 0 && <li className="text-taupe">No founder has accepted yet.</li>}</ul>
+        <ActionForm action={inviteAction.bind(null, id)} submit="Create invitation link" showData className="mt-5 border-t border-hairline pt-5">
+          <label className={lab}>Founder email</label><input name="email" type="email" required className={`${input} max-w-sm`} />
+          <p className="mt-2 text-xs text-taupe">No email is sent. Copy the link (open it on the partner host); it works once, for that email, for 7 days.</p>
+        </ActionForm>
+        {links.length > 0 && <ul className="mt-5 grid gap-2 text-xs">{links.map((l) => <li key={l.id} className="flex flex-wrap items-center gap-3"><span>{l.email}</span><Badge s={l.revokedAt ? "REVOKED" : l.usedAt ? "USED" : l.expiresAt < new Date() ? "EXPIRED" : "OPEN"} /><span className="text-taupe">{when(l.createdAt)}</span>{!l.revokedAt && !l.usedAt && <ActionForm action={revokeLinkAction.bind(null, l.id) as never} submit="Revoke" line className="[&>div]:mt-0" />}</li>)}</ul>}
+      </Panel>
+      <Milestones items={o.milestones} mode="staff" ventureId={id} />
+      <Panel title="Audit trail" kicker="Immutable">
+        <ul className="grid gap-1 text-xs">{events.map((e) => <li key={e.id}>{when(e.at)} · <Badge s={e.actorType} /> {e.action}</li>)}</ul>
+      </Panel>
+      {v.isDemo && <p className="text-xs"><Demo /></p>}
+    </>
+  );
+}
+
+export default function Page(props: PageProps<"/admin/ventures/[id]">) {
+  return <Suspense fallback={<Skeleton className="h-96" />}><Content params={props.params} /></Suspense>;
+}

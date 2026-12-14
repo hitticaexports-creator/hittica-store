@@ -33,11 +33,11 @@ export const requestHost = (req: { headers: Headers }) =>
   (process.env.TRUST_FORWARDED_HOST === "1" ? req.headers.get("x-forwarded-host") : null) ?? req.headers.get("host") ?? "";
 
 /** Public routes of the partner site, as the visitor sees them on a partner host. */
-export const PARTNER_ROUTES = ["/", "/founders", "/apply", "/portal", "/trade", "/about", "/contact", "/privacy"] as const;
+export const PARTNER_ROUTES = ["/", "/founders", "/apply", "/portal", "/trade", "/about", "/contact", "/privacy", "/status"] as const;
 
 /** Paths a partner host passes through untouched (partner APIs + auth endpoints for the Phase 2 portal). */
 /** Staff admin and the retail login are NOT served on a partner host (they use the retail layout); use the retail host. */
-export const PARTNER_PASSTHROUGH = ["/api/partners", "/api/auth"] as const;
+export const PARTNER_PASSTHROUGH = ["/api/partners", "/api/auth", "/api/portal"] as const;
 
 export const isPartnerRoute = (pathname: string) =>
   PARTNER_ROUTES.some((r) => (r === "/" ? pathname === "/" : pathname === r || pathname.startsWith(`${r}/`)));

@@ -46,6 +46,11 @@ function rewrite(req: NextRequest, to: string) {
  *   (except /login?reason=admin, so a customer can switch to an admin account)
  */
 export async function proxy(req: NextRequest) {
+  // Optimistic portal gate on partner hosts (pages and actions re-check membership server-side).
+  const p = req.nextUrl.pathname;
+  if (isPartnerHost(requestHost(req)) && /^\/portal(\/|$)/.test(p) && !/^\/portal\/(login|accept)(\/|$)/.test(p)) {
+    if (!(await getToken({ req, secret: process.env.NEXTAUTH_SECRET }))) return NextResponse.redirect(new URL("/portal/login", req.url));
+  }
   const isolated = surface(req);
   if (isolated) return isolated;
   if (!AUTH_GATED.test(req.nextUrl.pathname)) return NextResponse.next();

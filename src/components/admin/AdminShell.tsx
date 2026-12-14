@@ -23,7 +23,7 @@ import {
 import { Suspense, useState, type ReactNode } from "react";
 import Overlay from "@/components/ui/Overlay";
 
-type Key = "dashboard" | "products" | "preparation" | "b2b" | "enquiries" | "partners" | "orders" | "support" | "coupons" | "settings" | "catalogue-staff";
+type Key = "dashboard" | "products" | "preparation" | "b2b" | "enquiries" | "partners" | "ventures" | "orders" | "support" | "coupons" | "settings" | "catalogue-staff";
 
 const NAV: { key: Key; href: string; label: string; icon: LucideIcon }[] = [
   { key: "dashboard", href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -32,6 +32,7 @@ const NAV: { key: Key; href: string; label: string; icon: LucideIcon }[] = [
   { key: "b2b", href: "/admin/b2b", label: "B2B Catalogue", icon: Briefcase },
   { key: "enquiries", href: "/admin/b2b/enquiries", label: "B2B Enquiries", icon: Inbox },
   { key: "partners", href: "/admin/partners", label: "Partners", icon: Handshake },
+  { key: "ventures", href: "/admin/ventures", label: "Ventures", icon: Handshake },
   { key: "orders", href: "/admin/orders", label: "Orders", icon: ReceiptText },
   { key: "support", href: "/admin/support", label: "Support", icon: LifeBuoy },
   { key: "coupons", href: "/admin/coupons", label: "Coupons", icon: TicketPercent },
