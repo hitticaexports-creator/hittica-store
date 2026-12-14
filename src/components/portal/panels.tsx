@@ -102,9 +102,10 @@ export function Documents({ items, ventureId }: { items: Await<ReturnType<typeof
 }
 
 /* ───── messages ───── */
-export function Messages({ items, ventureId }: { items: Await<ReturnType<typeof loadMessages>>; ventureId: string }) {
+export function Messages({ items, ventureId, manager = null }: { items: Await<ReturnType<typeof loadMessages>>; ventureId: string; manager?: string | null }) {
   return (
-    <Panel title="Messages" kicker="Brand support">
+    <Panel title="Support" kicker={manager ? `Private · ${manager}` : "Private · Hittica team"}>
+      <p className="mb-4 text-xs text-taupe">Only you and the Hittica team can see this conversation. Please do not send passwords or card numbers here.</p>
       {items.length === 0 ? <Empty>No messages yet. Ask us anything about your brand.</Empty> : (
         <ul className="grid max-h-[28rem] gap-3 overflow-y-auto" data-lenis-prevent>
           {items.map((m) => (

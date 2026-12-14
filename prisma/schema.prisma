@@ -544,6 +544,8 @@ model Venture {
   termsConfirmedAt     DateTime?
   termsConfirmedById   String?
   termsNote            String?
+  /// The named Hittica staff contact the founder sees (ADMIN or FINANCE user). Optional; assigned by an admin.
+  managerId            String?
 
   members       VentureMember[]
   invoices      Invoice[]

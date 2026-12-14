@@ -38,3 +38,10 @@ export async function requireStaffPage() {
   if (!a || a.role !== "ADMIN") redirect("/login?callbackUrl=%2Fadmin%2Fventures&reason=admin");
   return a;
 }
+
+/** Finance console guard: ADMIN or FINANCE only (founders and retail customers are sent to sign in). */
+export async function requireFinancePage() {
+  const a = await currentActor();
+  if (!a || (a.role !== "ADMIN" && a.role !== "FINANCE")) redirect("/login?callbackUrl=%2Ffinance");
+  return a;
+}

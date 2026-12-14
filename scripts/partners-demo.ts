@@ -73,4 +73,16 @@ async function phase3() {
     console.log(`phase 3 ${k}: ready`);
   }
 }
-main().then(phase3).finally(() => prisma.$disconnect());
+async function ops() {
+  // Local demo FINANCE user + a named manager on each demo venture (idempotent).
+  const { hashPassword } = await import("../src/lib/password");
+  const fin = (await prisma.user.findUnique({ where: { email: "finance@demo.hittica.test" } })) ?? (await prisma.user.create({ data: { email: "finance@demo.hittica.test", name: "Demo Finance", role: "FINANCE", passwordHash: await hashPassword("Demo-Finance-1!"), emailVerified: new Date() } }));
+  const admin = await prisma.user.findUniqueOrThrow({ where: { email: "admin@hittica.com" } });
+  for (const k of ["a", "b"]) {
+    const m = await prisma.ventureMember.findFirst({ where: { user: { email: `founder.${k}@demo.hittica.test` } } });
+    if (m) await V.assignManager({ id: admin.id, role: "ADMIN" }, m.ventureId, fin.id);
+  }
+  console.log("ops: demo finance user + managers ready");
+}
+
+main().then(phase3).then(ops).finally(() => prisma.$disconnect());

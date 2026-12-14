@@ -7,10 +7,11 @@ import {
   partnerHosts,
   isPartnerRoute,
   isPassthrough,
+  legacyTarget,
   requestHost,
 } from "@/lib/partners/site";
 
-const AUTH_GATED = /^\/(account|admin|api\/admin|login|register)(\/|$)/;
+const AUTH_GATED = /^\/(account|admin|finance|api\/admin|login|register)(\/|$)/;
 const MISSING = `${PARTNER_PREFIX}/unavailable`;
 
 /**
@@ -27,6 +28,8 @@ function surface(req: NextRequest): NextResponse | null {
     if (direct) return rewrite(req, MISSING); // the internal prefix is not a public URL
     if (isPassthrough(pathname)) return null;
     if (isPartnerRoute(pathname)) return rewrite(req, pathname === "/" ? PARTNER_PREFIX : `${PARTNER_PREFIX}${pathname}`);
+    const legacy = legacyTarget(pathname, req.nextUrl.search);
+    if (legacy) return NextResponse.redirect(legacy.sameHost ? new URL(legacy.url, req.url) : legacy.url, 301);
     return rewrite(req, MISSING);
   }
   if (direct) return rewrite(req, MISSING); // internal tree; not reachable from retail hosts
@@ -74,6 +77,16 @@ export async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
+  if (pathname === "/finance" || pathname.startsWith("/finance/")) {
+    if (token?.role !== "ADMIN" && token?.role !== "FINANCE") {
+      const url = new URL("/login", req.url);
+      url.searchParams.set("callbackUrl", `${pathname}${search}`);
+      url.searchParams.set("reason", "admin");
+      return NextResponse.redirect(url);
+    }
+    return NextResponse.next();
+  }
+
   if (pathname.startsWith("/api/admin/") && token?.role !== "ADMIN" && !(token && isCatalogueEndpoint(pathname))) {
     return NextResponse.json({ error: "Administrator access required." }, { status: token ? 403 : 401 });
   }
@@ -94,7 +107,7 @@ export async function proxy(req: NextRequest) {
       const port = host.endsWith("localhost") && req.nextUrl.port ? `:${req.nextUrl.port}` : "";
       return NextResponse.redirect(`${req.nextUrl.protocol}//${host}${port}/portal`);
     }
-    const home = token.role === "CATALOGUE_STAFF" ? CATALOGUE_PREPARATION : "/account";
+    const home = token.role === "CATALOGUE_STAFF" ? CATALOGUE_PREPARATION : token.role === "FINANCE" ? "/finance" : "/account";
     return NextResponse.redirect(new URL(home, req.url));
   }
 

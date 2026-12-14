@@ -10,6 +10,9 @@ import { waiveOnboarding } from "@/lib/portal/onboarding";
 import * as SO from "@/lib/portal/social";
 import * as AN from "@/lib/portal/analytics";
 import { dollarsToCents } from "@/lib/admin/api";
+import { notifyInvite, notifyStatusLink } from "@/lib/partners/notify";
+import { prisma } from "@/lib/prisma";
+import { audit } from "@/lib/portal/core";
 
 /*
  * Server actions for the venture portal and the admin venture workspace. Each one re-reads the actor,
@@ -57,8 +60,28 @@ export const uploadDocumentAction = async (ventureId: string, fd: FormData) =>
 
 /* ───── staff ───── */
 export const createVentureAction = async (applicationId: string) => run((a) => V.createVenture(a, applicationId).then(() => "Venture created."));
-export const inviteAction = async (ventureId: string, fd: FormData) => run(async (a) => (await V.createInvite(a, ventureId, s(fd, "email"))).path);
-export const statusLinkAction = async (applicationId: string) => run(async (a) => (await V.createStatusLink(a, applicationId)).path);
+/** Email is an explicit, per-link choice (checkbox). The outcome is audited; the token never is. */
+const intentNote = (o: string) => (o === "dry-run" ? " Email intent recorded as DRY-RUN: nothing was delivered (live sending is off)." : o === "sent" ? " Emailed." : " Email could not be sent; copy the link instead.");
+export const inviteAction = async (ventureId: string, fd: FormData) =>
+  run(async (a) => {
+    const email = s(fd, "email");
+    const { path } = await V.createInvite(a, ventureId, email);
+    if (fd.get("notify") !== "1") return path;
+    const v = await prisma.venture.findUniqueOrThrow({ where: { id: ventureId }, select: { name: true, isDemo: true } });
+    const outcome = await notifyInvite({ to: email.toLowerCase(), ventureName: v.name, path, isTest: v.isDemo });
+    await audit(prisma, { actor: a, ventureId, action: "invite.email_intent", entityType: "Venture", entityId: ventureId, meta: { outcome } });
+    return `${path}\n${intentNote(outcome).trim()}`;
+  });
+export const statusLinkAction = async (applicationId: string, fd?: FormData) =>
+  run(async (a) => {
+    const { path } = await V.createStatusLink(a, applicationId);
+    if (fd?.get("notify") !== "1") return path;
+    const app = await prisma.founderApplication.findUniqueOrThrow({ where: { id: applicationId }, select: { email: true, reference: true, isTest: true } });
+    const outcome = await notifyStatusLink({ to: app.email, reference: app.reference, path, isTest: app.isTest });
+    await audit(prisma, { actor: a, action: "statuslink.email_intent", entityType: "FounderApplication", entityId: applicationId, meta: { outcome } });
+    return `${path}\n${intentNote(outcome).trim()}`;
+  });
+export const assignManagerAction = async (ventureId: string, fd: FormData) => run((a) => V.assignManager(a, ventureId, s(fd, "managerId") || null).then(() => "Manager saved."));
 export const revokeLinkAction = async (id: string) => run((a) => V.revokeLink(a, id).then(() => "Link revoked."));
 export const addMilestoneAction = async (ventureId: string, fd: FormData) => run((a) => S.addMilestone(a, ventureId, s(fd, "title"), s(fd, "detail"), s(fd, "dueAt") || null).then(() => "Added."));
 export const setMilestoneAction = async (id: string, status: string) => run((a) => S.setMilestoneStatus(a, id, status));

@@ -46,18 +46,21 @@ export const isPassthrough = (pathname: string) =>
   PARTNER_PASSTHROUGH.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 /**
- * Legacy `.store` retail URLs, kept for review (see docs/partners-build-state.md). They are NOT redirected:
- * on a partner host they answer 404 until the release decision picks a mapping per path.
+ * Legacy `.store` retail URLs → their known equivalents. DISABLED by default (PARTNERS_LEGACY_REDIRECTS=1 turns it on at
+ * the release decision); until then every one of these answers 404 on a partner host, as before. Only for partner hosts,
+ * only for paths the partner site does not serve itself (the partner routes win any collision), and retail hosts never
+ * redirect. `/b2b` and everything under it moves to the partner `/trade`.
  */
-export const LEGACY_RETAIL_MAP: ReadonlyArray<{ from: string; to: string }> = [
-  { from: "/shop", to: "https://hittica.com/shop" },
-  { from: "/shop/:category", to: "https://hittica.com/shop/:category" },
-  { from: "/product/:slug", to: "https://hittica.com/product/:slug" },
-  { from: "/account", to: "https://hittica.com/account" },
-  { from: "/checkout", to: "https://hittica.com/checkout" },
-  { from: "/order-confirmation/:orderNumber", to: "https://hittica.com/order-confirmation/:orderNumber" },
-  { from: "/b2b", to: "https://hittica.store/trade (partner site, not retail)" },
-];
+export const legacyRedirectsEnabled = () => process.env.PARTNERS_LEGACY_REDIRECTS === "1";
+
+const RETAIL_PATHS = [/^\/shop(\/[a-z0-9-]+)?$/, /^\/product\/[a-z0-9-]+$/, /^\/account(\/[a-z0-9/-]*)?$/, /^\/checkout$/, /^\/order-confirmation\/[A-Za-z0-9-]+$/];
+
+export function legacyTarget(pathname: string, search = ""): { url: string; sameHost: boolean } | null {
+  if (!legacyRedirectsEnabled() || isPartnerRoute(pathname) || isPassthrough(pathname)) return null;
+  if (pathname === "/b2b" || pathname.startsWith("/b2b/")) return { url: "/trade", sameHost: true };
+  if (RETAIL_PATHS.some((r) => r.test(pathname))) return { url: `${retailOrigin()}${pathname}${pathname.startsWith("/shop") ? search : ""}`, sameHost: false };
+  return null;
+}
 
 /** Canonical origins. Partner pages and retail pages never share one. */
 export const partnersOrigin = () => (process.env.PARTNERS_SITE_URL?.trim() || "https://hittica.store").replace(/\/+$/, "");

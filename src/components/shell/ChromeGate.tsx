@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 /** Routes that render their own distraction-free chrome. */
-const BARE_ROUTES = ["/checkout", "/admin"];
+const BARE_ROUTES = ["/checkout", "/admin", "/finance"];
 
 function Gate({ routes, children }: { routes: string[]; children: ReactNode }) {
   const pathname = usePathname();

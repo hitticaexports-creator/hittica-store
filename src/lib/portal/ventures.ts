@@ -2,7 +2,7 @@ import "server-only";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { founderStatusLabel } from "@/lib/partners/journey";
-import { PortalError, audit, newToken, requireStaff, sha256, text, type Actor } from "@/lib/portal/core";
+import { PortalError, audit, newToken, requireAccess, requireStaff, sha256, text, type Actor } from "@/lib/portal/core";
 import { applicationEligible } from "@/lib/portal/onboarding";
 
 /** Qualified = proposal signed or later. Status clicks never grant access; only an explicit invite + acceptance does. */
@@ -125,4 +125,28 @@ export async function statusByToken(token: string) {
   if (!app) return null;
   await prisma.accessLink.update({ where: { id: link.id }, data: { lastUsedAt: new Date() } });
   return { reference: app.reference, status: app.status, label: founderStatusLabel(app.status), applied: app.createdAt, updated: app.updatedAt };
+}
+
+/* ── Named Hittica manager (the founder's contact) ── */
+
+/** Staff who can be named as a venture's manager. */
+export const listManagerCandidates = async (staff: Actor) => (requireStaff(staff), prisma.user.findMany({ where: { role: { in: ["ADMIN", "FINANCE"] } }, select: { id: true, name: true, email: true, role: true }, orderBy: { name: "asc" } }));
+
+export async function assignManager(staff: Actor, ventureId: string, userId: string | null) {
+  requireStaff(staff);
+  if (userId && !(await prisma.user.findFirst({ where: { id: userId, role: { in: ["ADMIN", "FINANCE"] } }, select: { id: true } }))) throw new PortalError("Choose a Hittica staff member (admin or finance).", 422);
+  await prisma.$transaction(async (tx) => {
+    const r = await tx.venture.updateMany({ where: { id: ventureId }, data: { managerId: userId } });
+    if (r.count !== 1) throw new PortalError("Venture not found.", 404);
+    await audit(tx, { actor: staff, ventureId, action: userId ? "manager.assigned" : "manager.cleared", entityType: "Venture", entityId: ventureId, meta: { managerId: userId } });
+  });
+}
+
+/** The manager's display name for the founder's portal. Name only: no email or other account details. */
+export async function loadManager(actor: Actor, ventureId: string) {
+  await requireAccess(actor, ventureId, prisma, "onboarding");
+  const v = await prisma.venture.findUnique({ where: { id: ventureId }, select: { managerId: true } });
+  if (!v?.managerId) return null;
+  const u = await prisma.user.findUnique({ where: { id: v.managerId }, select: { name: true } });
+  return u?.name ? { name: u.name } : { name: "Your Hittica manager" };
 }

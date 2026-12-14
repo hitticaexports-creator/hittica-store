@@ -51,12 +51,12 @@ async function Content() {
       </section>
       <section>
         <h2 className="font-display text-[11px] uppercase tracking-[0.3em] text-taupe">Application status link</h2>
-        <p className="mt-1 text-xs text-taupe">An opaque read-only link that shows one application&rsquo;s stage. Creating a new one revokes the previous link. Mail is not sent; copy the link to the applicant yourself.</p>
+        <p className="mt-1 text-xs text-taupe">An opaque read-only link that shows one application&rsquo;s stage. Creating a new one revokes the previous link. Email is optional per link (dry-run unless live sending is on); otherwise copy it to the applicant yourself.</p>
         <ul className="mt-4 divide-y divide-hairline border border-hairline bg-cream">
           {(await prisma.founderApplication.findMany({ orderBy: { createdAt: "desc" }, take: 20, select: { id: true, reference: true, fullName: true, status: true, isTest: true } })).map((a) => (
             <li key={a.id} className="grid gap-2 p-4 sm:grid-cols-[1fr_auto] sm:items-start">
               <p className="text-sm">{a.reference} · {a.fullName} <span className="text-taupe">· {founderStatusLabel(a.status)}</span> {a.isTest && <Demo />}</p>
-              <ActionForm action={statusLinkAction.bind(null, a.id) as never} submit="New status link" line showData />
+              <ActionForm action={statusLinkAction.bind(null, a.id) as never} submit="New status link" line showData><label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" name="notify" value="1" /> Also email it to the applicant (dry-run unless live)</label></ActionForm>
             </li>
           ))}
         </ul>

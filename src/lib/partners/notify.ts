@@ -1,5 +1,6 @@
 import "server-only";
 import { sendEmail, siteUrl } from "@/lib/brevo";
+import { partnersOrigin } from "@/lib/partners/site";
 
 /*
  * Confirmation + team notifications for founder applications and RFQs.
@@ -12,7 +13,7 @@ import { sendEmail, siteUrl } from "@/lib/brevo";
  * Env: PARTNERS_NOTIFY_LIVE (1 = really send), PARTNERS_TEAM_EMAIL (team inbox; no team mail without it).
  */
 
-export type Notice = { kind: "founder-confirmation" | "founder-team" | "rfq-confirmation" | "rfq-team"; to: string; subject: string; text: string; html: string };
+export type Notice = { kind: "founder-confirmation" | "founder-team" | "rfq-confirmation" | "rfq-team" | "portal-invite" | "status-link"; to: string; subject: string; text: string; html: string };
 export type NotifyOutcome = "sent" | "dry-run" | "failed";
 
 const sink: (Notice & { at: Date })[] = [];
@@ -58,4 +59,22 @@ export async function notifyRfq(r: { reference: string; contactName: string; ema
     out.push(await deliver({ kind: "rfq-team", to: team, subject: `RFQ ${r.reference}`, text: t.join("\n\n"), html: wrap("New request for quote", t) }, r.isTest));
   }
   return out;
+}
+
+/*
+ * Explicit admin notification intents: an invitation or status link emailed to the person it was made for. The link
+ * IS the message body, so it can only go to that recipient: it is never logged (the log line carries kind + masked
+ * address only), never written to the audit trail, and the caller records just the outcome. Same gate as above:
+ * dry-run unless PARTNERS_NOTIFY_LIVE=1, and demo/test targets never go live.
+ */
+export async function notifyInvite(i: { to: string; ventureName: string; path: string; isTest: boolean }): Promise<NotifyOutcome> {
+  const url = `${partnersOrigin()}${i.path}`;
+  const lines = [`You have been invited to the Hittica Partners portal for ${i.ventureName}.`, `Create your portal account with this one-time link (valid for 7 days, for this email address only): ${url}`, "If you were not expecting this, ignore this email; nothing happens until the link is used."];
+  return deliver({ kind: "portal-invite", to: i.to, subject: "Your Hittica Partners portal invitation", text: lines.join("\n\n"), html: wrap("Your portal invitation", lines.slice(0, 1).concat(lines.slice(1).map((l) => l))) .replace(esc(url), `<a href="${esc(url)}" style="color:#9A5B25">${esc(url)}</a>`) }, i.isTest);
+}
+
+export async function notifyStatusLink(i: { to: string; reference: string; path: string; isTest: boolean }): Promise<NotifyOutcome> {
+  const url = `${partnersOrigin()}${i.path}`;
+  const lines = [`Here is the status page for your Hittica application ${i.reference}: ${url}`, "It shows the current stage only and expires in 30 days. Anyone with the link can see that stage, so please do not forward it."];
+  return deliver({ kind: "status-link", to: i.to, subject: `Your application status ${i.reference}`, text: lines.join("\n\n"), html: wrap("Your application status", lines).replace(esc(url), `<a href="${esc(url)}" style="color:#9A5B25">${esc(url)}</a>`) }, i.isTest);
 }

@@ -64,7 +64,7 @@ export function Billing({ items, mode, ventureId, cur }: { items: Await<ReturnTy
 /* ───── settlements ───── */
 type Ledger = { id: string; kind: string; occurredOn: Date; period: string; amountCents: number; taxCents: number; reference: string; label: string; confirmedAt: Date | null; settlementId: string | null; isDemo: boolean }[];
 
-export function Settlements({ items, mode, ventureId, terms, ledger = [], currency = "USD" }: { items: Await<ReturnType<typeof loadSettlements>>; mode: Mode; ventureId: string; terms: { active: boolean; reserveBps: number | null }; ledger?: Ledger; currency?: string }) {
+export function Settlements({ items, mode, ventureId, terms, ledger = [], currency = "USD", canAgreeTerms = true }: { items: Await<ReturnType<typeof loadSettlements>>; mode: Mode; ventureId: string; terms: { active: boolean; reserveBps: number | null }; ledger?: Ledger; currency?: string; canAgreeTerms?: boolean }) {
   return (
     <Panel title="Monthly settlements" kicker="Cash-close · equal split · agreed terms">
       <p className="mb-4 text-xs text-taupe">Built only from confirmed cash receipts (after indirect tax), refunds actually paid and confirmed eligible costs. Orders and shipments are not money. Losses carry forward; the agreed reserve is held back, the rest is split equally and any odd cent goes into the reserve. The $999 onboarding fee and inventory reimbursements are separate invoices. Recording a settlement pays nobody: payouts are not enabled.</p>
@@ -93,7 +93,8 @@ export function Settlements({ items, mode, ventureId, terms, ledger = [], curren
       )}
       {mode === "staff" && (
         <div className="mt-6 grid gap-8 border-t border-hairline pt-5">
-          {!terms.active && (
+          {!terms.active && !canAgreeTerms && <p className="border border-dashed border-hairline p-4 text-sm text-taupe">Settlements are inactive until an administrator records the agreed terms. Finance cannot set them.</p>}
+          {!terms.active && canAgreeTerms && (
             <ActionForm action={A.confirmTermsAction.bind(null, ventureId)} submit="Record agreed terms" confirm="Record these as the agreed terms? They cannot change once a settlement exists." className="grid gap-3 sm:grid-cols-2">
               <div><label className={lab}>Agreed reserve %</label><input name="reserve" required inputMode="decimal" className={input} /></div>
               <div><label className={lab}>Where the agreement is recorded</label><input name="note" required minLength={10} className={input} /></div>
