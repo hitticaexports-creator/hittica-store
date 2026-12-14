@@ -159,3 +159,24 @@ test("listing pages (20 per page, stable order) and the audit trail pages newest
   assert.equal((await FD.ventureAudit(admin, vA.id, -3 as never)).page, 1);
   void ONB;
 });
+
+test("directory: out-of-range page lands on the last page; application-only matches are never truncated; staff cannot use founder-only actions", async () => {
+  const far = await FD.listFounders(admin, { demo: "demo", page: 999 });
+  assert.equal(far.page, far.pages); assert.ok(far.rows.length > 0);
+  assert.equal((await FD.listFounders(admin, { q: "no such founder", page: 7 })).page, 1);
+  // 205 ventures whose only link to the search term is their application (more than any internal cap)
+  for (let i = 0; i < 205; i++) {
+    const a = await P.founderApplication.create({ data: { reference: `HF-CAP${i}`, idempotencyKey: `cap-founder-key-${String(i).padStart(6, "0")}`, fullName: "Cap Person", email: `cap${i}@example.test`, country: "IE", track: "CATALOG", stage: "IDEA", message: "x", brandName: "Capstone Hide", status: "PAID" } });
+    await P.venture.create({ data: { name: `Venture ${i}`, applicationId: a.id, isDemo: true } });
+  }
+  const hit = await FD.listFounders(admin, { q: "Capstone" });
+  assert.equal(hit.count, 205);
+  // founder-only action: even ADMIN/FINANCE staff are refused (404), and a paused founder is refused too
+  const ap = await S.requestApproval(admin, vA.id, { kind: "BRANDING", title: "Gate test", detail: "x" });
+  const apId = ap.id ?? (await P.approval.findFirst({ where: { ventureId: vA.id, title: "Gate test" } })).id;
+  for (const who of [admin, finance]) await assert.rejects(() => S.decideApproval(who, apId, "APPROVED", null), (e) => status(e) === 404);
+  await V.suspendVenture(admin, vA.id, "Paused to prove the founder action is closed.");
+  await assert.rejects(() => S.decideApproval(fA, apId, "APPROVED", null), (e) => status(e) === 404);
+  await V.resumeVenture(admin, vA.id, "Restored after the founder action check.");
+  await S.decideApproval(fA, apId, "APPROVED", null);
+});

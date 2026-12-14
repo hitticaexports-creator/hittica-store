@@ -22,10 +22,10 @@ async function Body() {
     <div className="border border-hairline bg-cream p-6 md:p-8" role="status">
       <p className="font-display text-[10px] uppercase tracking-[0.3em] text-cognac">Paused by Hittica</p>
       <p className="mt-3 max-w-xl text-sm leading-relaxed">
-        Your workspace is paused for now, so orders, documents and billing are not available. Nothing has been deleted, and your launch progress and records are kept exactly as they were.
+        Your workspace is paused, so orders, documents and billing are unavailable. Your records are kept as they were.
       </p>
       <p className="mt-4 max-w-xl text-sm leading-relaxed text-taupe">
-        {manager?.name ? <>Please contact <strong className="font-medium text-ink">{manager.name}</strong> at Hittica</> : <>Please contact the Hittica team</>} to resume access, or write to us from the <PLink href="/contact" className="text-cognac underline underline-offset-4">contact page</PLink>.
+        {manager?.name ? <>Contact <strong className="font-medium text-ink">{manager.name}</strong> at Hittica</> : <>Contact the Hittica team</>} to resume access, or use the <PLink href="/contact" className="text-cognac underline underline-offset-4">contact page</PLink>.
       </p>
       <div className="mt-6"><SignOutButton to="/portal/login" /></div>
     </div>

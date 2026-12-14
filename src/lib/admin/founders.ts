@@ -24,7 +24,7 @@ export type Work = {
   returnsOpen: number;
   invoicesOpen: number;
   invoicesOverdue: number;
-  unconfirmedLedger: number; // cash-close entries awaiting a second person's confirmation
+  unconfirmedLedger: number; // cash-close ledger entries not yet confirmed (confirmation is a single admin/finance action; two separate actors are not enforced)
   awaitingReply: boolean; // the latest message in the support thread is from the founder
 };
 const NONE: Work = { approvalsPending: 0, changesRequested: 0, quotesToGive: 0, supplyToStart: 0, ordersOpen: 0, ordersToShip: 0, returnsOpen: 0, invoicesOpen: 0, invoicesOverdue: 0, unconfirmedLedger: 0, awaitingReply: false };
@@ -103,7 +103,7 @@ export async function listFounders(staff: Actor, q: FounderQuery) {
     const term = q.q;
     const apps = await prisma.founderApplication.findMany({
       where: { OR: [{ brandName: { contains: term } }, { fullName: { contains: term } }, { email: { contains: term } }, { reference: { contains: term } }] },
-      select: { id: true }, take: 200,
+      select: { id: true }, // no cap: an application-only match must never be silently dropped
     });
     and.push({ OR: [{ name: { contains: term } }, { applicationId: { in: apps.map((a) => a.id) } }, { members: { some: { user: { OR: [{ email: { contains: term } }, { name: { contains: term } }] } } } }] });
   }
@@ -112,11 +112,10 @@ export async function listFounders(staff: Actor, q: FounderQuery) {
     and.push({ id: { in: [...work].filter(([, w]) => actionsOf(w) > 0).map(([id]) => id) } });
   }
   const where: Prisma.VentureWhereInput = and.length ? { AND: and } : {};
-  const page = q.page ?? 1;
-  const [count, rows] = await Promise.all([
-    prisma.venture.count({ where }),
-    prisma.venture.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, include: { members: { include: { user: { select: { name: true, email: true } } }, orderBy: { createdAt: "asc" } } } }),
-  ]);
+  const count = await prisma.venture.count({ where });
+  const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  const page = Math.min(Math.max(q.page ?? 1, 1), pages); // an out-of-range page lands on the last one
+  const rows = await prisma.venture.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, include: { members: { include: { user: { select: { name: true, email: true } } }, orderBy: { createdAt: "asc" } } } });
   const ids = rows.map((v) => v.id);
   const [work, milestones, managers] = await Promise.all([
     loadWork(ids),
@@ -130,7 +129,7 @@ export async function listFounders(staff: Actor, q: FounderQuery) {
     return { done: mine.filter((m) => m.status === "DONE").reduce((n, m) => n + m._count._all, 0), total };
   };
   return {
-    count, page, pages: Math.max(1, Math.ceil(count / PAGE_SIZE)),
+    count, page, pages,
     rows: rows.map((v) => ({
       id: v.id, name: v.name, isDemo: v.isDemo, state: stateOf(v), createdAt: v.createdAt, suspendedReason: v.suspendedReason,
       manager: v.managerId ? mgr.get(v.managerId) ?? null : null, founder: v.members[0] ? { name: v.members[0].user.name, email: v.members[0].user.email } : null,
