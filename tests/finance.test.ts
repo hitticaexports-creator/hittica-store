@@ -235,9 +235,10 @@ test("adapters never claim a connection and stay off without credentials or flag
   const none = AD.adapterStatuses({});
   assert.equal(none.length >= 6, true);
   for (const a of none) { assert.equal(a.connected, false); assert.equal(a.state, "no_credentials"); }
-  const keyed = AD.adapterStatuses({ STRIPE_SECRET_KEY: "sk_test_x", SHOPIFY_STORE_DOMAIN: "x", SHOPIFY_ADMIN_TOKEN: "y", PARTNERS_SYNC_SHOPIFY: "1" });
+  const keyed = AD.adapterStatuses({ STRIPE_SECRET_KEY: "sk_test_x", SHOPIFY_STORE_DOMAIN: "x", SHOPIFY_ADMIN_TOKEN: "y", SHOPIFY_VENTURE_ID: "v", PARTNERS_SYNC_SHOPIFY: "1", COURIER_API_KEY: "k", PARTNERS_SYNC_COURIER: "1" });
   assert.equal(keyed.find((a: any) => a.id === "stripe").state, "off");
-  assert.equal(keyed.find((a: any) => a.id === "shopify").state, "not_built");
+  assert.equal(keyed.find((a: any) => a.id === "shopify").state, "ready"); // built, but still never "connected"
+  assert.equal(keyed.find((a: any) => a.id === "courier").state, "not_built");
   for (const a of keyed) assert.equal(a.connected, false);
 });
 

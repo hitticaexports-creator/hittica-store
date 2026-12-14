@@ -926,7 +926,7 @@ model ImportBatch {
   ventureId   String
   venture     Venture       @relation(fields: [ventureId], references: [id], onDelete: Cascade)
   kind        String // SALES | ADS | SOCIAL
-  source      String // CSV | MANUAL
+  source      String // CSV | MANUAL | SHOPIFY
   fileName    String?
   rowCount    Int
   isDemo      Boolean       @default(false)

@@ -241,8 +241,8 @@ export function Adapters() {
   const list = adapterStatuses();
   return (
     <Panel title="Channel, courier & payment sync" kicker="Adapter boundary">
-      <p className="mb-4 text-xs text-taupe">No source is connected. These adapters stay off until credentials are supplied and the sync is built; until then use CSV or manual entry.</p>
-      <ul className="grid gap-2 sm:grid-cols-2">{list.map((a) => <li key={a.id} className="border border-hairline p-3 text-sm"><div className="flex items-center gap-2"><span className="font-serif text-lg">{a.label}</span><Badge s="NOT CONNECTED" /></div><p className="mt-1 text-xs text-taupe">{a.detail}</p></li>)}</ul>
+      <p className="mb-4 text-xs text-taupe">Nothing syncs by itself. Only the read-only Shopify sales sync exists in code, and only runs when credentials, the flag and a pilot venture are set; until then use CSV or manual entry. Shipping, Meta, TikTok and card reconciliation are not built.</p>
+      <ul className="grid gap-2 sm:grid-cols-2">{list.map((a) => <li key={a.id} className="border border-hairline p-3 text-sm"><div className="flex items-center gap-2"><span className="font-serif text-lg">{a.label}</span><Badge s={a.state === "ready" ? "READY · NOT SYNCED" : "NOT CONNECTED"} /></div><p className="mt-1 text-xs text-taupe">{a.detail}</p></li>)}</ul>
     </Panel>
   );
 }

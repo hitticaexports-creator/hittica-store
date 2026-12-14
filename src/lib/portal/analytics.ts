@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { PortalError, audit, requireAccess, type Actor } from "@/lib/portal/core";
 
 /*
- * Sales, ad and social figures come from validated CSV uploads or manual entry only. Each batch is all-or-nothing:
+ * Sales, ad and social figures come from validated CSV uploads, manual entry, or (sales only, one pilot venture) the read-only Shopify sync. Each batch is all-or-nothing:
  * if any row is invalid nothing is stored and every problem is reported with its row number.
  */
 
@@ -88,7 +88,7 @@ export function validateCsv(kind: Kind, csv: string) {
 }
 
 /** Stores a validated batch. A later upload for the same day/channel/metric supersedes the earlier value. */
-export async function importMetrics(actor: Actor, ventureId: string, kind: Kind, source: "CSV" | "MANUAL", input: { csv?: string; records?: Record<string, string>[]; fileName?: string }) {
+export async function importMetrics(actor: Actor, ventureId: string, kind: Kind, source: "CSV" | "MANUAL" | "SHOPIFY", input: { csv?: string; records?: Record<string, string>[]; fileName?: string }) {
   await requireAccess(actor, ventureId);
   if (!(kind in KINDS)) throw new PortalError("Unknown data type.");
   const { points, errors } = input.csv !== undefined ? validateCsv(kind, input.csv) : validateRecords(kind, input.records ?? [], 1);
@@ -133,6 +133,6 @@ export async function loadAnalytics(actor: Actor, ventureId: string, f: Analytic
     channels: channels.map((c) => c.channel).sort(),
     batches,
     /** What the UI shows as the source badge: where the numbers came from and when they were last loaded. Never "connected". */
-    source: last ? { label: last.source === "CSV" ? "CSV import" : "Manual entry", updatedAt: last.createdAt, demo: last.isDemo } : null,
+    source: last ? { label: last.source === "CSV" ? "CSV import" : last.source === "SHOPIFY" ? "Shopify sync (read-only)" : "Manual entry", updatedAt: last.createdAt, demo: last.isDemo } : null,
   };
 }

@@ -9,6 +9,7 @@ import * as F from "@/lib/portal/finance";
 import { waiveOnboarding } from "@/lib/portal/onboarding";
 import * as SO from "@/lib/portal/social";
 import * as AN from "@/lib/portal/analytics";
+import { syncShopifySales } from "@/lib/portal/channel-sync";
 import { dollarsToCents } from "@/lib/admin/api";
 import { notifyInvite, notifyStatusLink } from "@/lib/partners/notify";
 import { prisma } from "@/lib/prisma";
@@ -138,6 +139,8 @@ export const importCsvAction = async (ventureId: string, kind: AN.Kind, fd: Form
     return { ok: false, error: "Something went wrong. Please try again." };
   }
 };
+/** Staff: pull the last 30 complete days of Shopify sales into SALES analytics (read-only, pilot venture only). */
+export const syncShopifyAction = async (ventureId: string) => run((a) => syncShopifySales(a, ventureId).then((r) => `Synced ${r.from} to ${r.to}: ${r.orders} orders across ${r.days} days.`));
 export const manualMetricAction = async (ventureId: string, kind: AN.Kind, fd: FormData): Promise<Result> => {
   try {
     const rec = Object.fromEntries(AN.KINDS[kind].columns.map((c) => [c, s(fd, c)]));

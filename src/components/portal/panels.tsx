@@ -1,6 +1,7 @@
 import ActionForm from "@/components/portal/ActionForm";
 import { Badge, Empty, Panel, input, lab, money, when } from "@/components/portal/ui";
 import * as A from "@/lib/portal/actions";
+import { carrierFor } from "@/lib/email-templates";
 import { available } from "@/lib/portal/orders";
 import type { loadApprovals, loadDocuments, loadMessages, loadOrders, loadStock, loadSupply } from "@/lib/portal/queries";
 import { APPROVAL_KINDS, DOC_KINDS, MILESTONE_STATUSES, SUPPLY_KINDS } from "@/lib/portal/portal";
@@ -102,6 +103,9 @@ export function Documents({ items, ventureId }: { items: Await<ReturnType<typeof
 }
 
 /* ───── messages ───── */
+/** Public carrier tracking page when the number's format identifies UPS / FedEx / DHL / USPS (a link only: no carrier API is called). */
+const trackLink = (tracking: string) => { const c = carrierFor(tracking); return c.url ? <> · <a href={c.url} target="_blank" rel="noreferrer" className="text-cognac underline underline-offset-4">Track ({c.carrier}, guessed from the number)</a></> : null; };
+
 export function Messages({ items, ventureId, manager = null }: { items: Await<ReturnType<typeof loadMessages>>; ventureId: string; manager?: string | null }) {
   return (
     <Panel title="Support" kicker={manager ? `Private · ${manager}` : "Private · Hittica team"}>
@@ -210,7 +214,7 @@ export function Orders({ data, mode, ventureId, cur }: { data: Await<ReturnType<
                 <div className="flex flex-wrap items-center gap-3"><span className="font-display text-[10px] tracking-[0.2em] text-cognac">{o.reference}</span><Badge s={o.status} />{o.isDemo && <Badge s="DEMO" />}<span className="ml-auto font-serif text-xl">{money(o.totalCents, o.currency)}</span></div>
                 <p className="mt-1 text-sm">{o.customer} <span className="text-taupe">· {o.channel} · {when(o.orderedAt)}</span></p>
                 <ul className="mt-2 text-xs text-taupe">{o.lines.map((l) => <li key={l.id}>{l.quantity} × {l.name} ({l.sku}) — shipped {l.shippedQty}, returned {l.returnedQty}</li>)}</ul>
-                {o.shipments.length > 0 && <ul className="mt-2 text-xs">{o.shipments.map((s) => <li key={s.id}>📦 {s.carrier} · {s.tracking} · {when(s.shippedAt)} ({s.lines.reduce((n, l) => n + l.quantity, 0)} items)</li>)}</ul>}
+                {o.shipments.length > 0 && <ul className="mt-2 text-xs">{o.shipments.map((s) => <li key={s.id}>📦 {s.carrier} · {s.tracking}{trackLink(s.tracking)} · {when(s.shippedAt)} ({s.lines.reduce((n, l) => n + l.quantity, 0)} items)</li>)}</ul>}
                 <div className="mt-3 flex flex-wrap gap-3">
                   {o.status === "PLACED" && <ActionForm action={A.approveOrderAction.bind(null, o.id) as never} submit="Approve & reserve stock" />}
                   {mode === "staff" && ["APPROVED", "PARTIALLY_SHIPPED"].includes(o.status) && (
