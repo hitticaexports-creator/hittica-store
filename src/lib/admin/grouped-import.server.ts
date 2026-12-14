@@ -209,20 +209,20 @@ export async function parseGroupedUpload(file: ArrayBuffer) {
   const rows: GroupedProduct[] = [];
   const invalid: RowIssue[] = [];
   const duplicates: RowIssue[] = [];
-  const existing = await prisma.product.findMany({ select: { name: true, slug: true, groupedImportId: true } });
-  const names = new Map(existing.map((p) => [p.name.toLowerCase(), p.slug]));
+  const existing = await prisma.product.findMany({
+    where: { groupedImportId: { not: null } },
+    select: { groupedImportId: true },
+  });
   const identities = new Set(existing.flatMap((p) => p.groupedImportId ? [p.groupedImportId] : []));
   for (const [index, item] of manifest.products.entries()) {
     const row = index + 1;
     try {
       const product = readProduct(item, row, files, version);
-      const key = product.name.toLowerCase();
-      if (identities.has(product.importId) || names.has(key)) {
-        duplicates.push({ row, name: product.name, reason: "Product already exists or appears earlier in this file." });
+      if (identities.has(product.importId)) {
+        duplicates.push({ row, name: product.name, reason: "This supplier product URL was already imported or appears earlier in this file." });
         continue;
       }
       identities.add(product.importId);
-      names.set(key, "");
       rows.push(product);
     } catch (error) {
       invalid.push({

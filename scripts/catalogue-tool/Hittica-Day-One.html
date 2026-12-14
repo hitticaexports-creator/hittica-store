@@ -947,16 +947,14 @@ $("paste-preview").addEventListener("click", () => {
 /* ---------- 3. export ---------- */
 function exportIssues() {
   const problems = [], warnings = [];
-  const titles = new Map();
   const blocked = [batch.seller.name, ...batch.seller.domains];
   for (const p of batch.state) {
     const L = `P${p.rowId.slice(1)}`;
-    const title = p.title.trim().toLowerCase();
-    const first = titles.get(title);
-    if (first) warnings.push(`${L}: Same title as ${first}. Give the products distinct titles in Review so Admin can import both.`);
-    else if (title) titles.set(title, L);
-    for (const [label, value] of [["title", p.title], ["description", p.description]]) {
-      if (!value.trim()) problems.push(`${L}: ${label} is empty.`);
+    for (const [label, value, required] of [
+      ["title", p.title, true], ["description", p.description, true],
+      ["full description", p.fullDescription || "", false], ["material", p.material || "", false],
+    ]) {
+      if (required && !value.trim()) problems.push(`${L}: ${label} is empty.`);
       if (/[<>@]|https?:|www\.|\b(?:[\w-]+\.)+(?:com|in|net|org|shop|store)\b/i.test(value)) problems.push(`${L}: ${label} contains a link or contact detail.`);
       if (blocked.some(t => containsTerm(value, t))) problems.push(`${L}: ${label} contains the seller's name or domain.`);
     }
