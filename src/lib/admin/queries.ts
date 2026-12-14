@@ -466,3 +466,16 @@ export async function getAdminB2BEnquiries(status?: string) {
     status: status ?? null,
   };
 }
+
+/* ───────────────────────── Hittica Partners ───────────────────────── */
+
+const iso = <T extends { createdAt: Date; updatedAt: Date }>(r: T) => ({ ...r, createdAt: r.createdAt.toISOString(), updatedAt: r.updatedAt.toISOString() });
+
+export async function getAdminPartners() {
+  await requireAdmin();
+  const [founders, rfqs] = await Promise.all([
+    prisma.founderApplication.findMany({ orderBy: { createdAt: "desc" }, take: 200, omit: { ipHash: true, idempotencyKey: true } }),
+    prisma.partnerRfq.findMany({ orderBy: { createdAt: "desc" }, take: 200, omit: { ipHash: true, idempotencyKey: true }, include: { items: true } }),
+  ]);
+  return { founders: founders.map(iso), rfqs: rfqs.map(iso) };
+}

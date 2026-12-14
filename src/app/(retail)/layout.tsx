@@ -1,31 +1,17 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Inter, Syne } from "next/font/google";
 import ChromeGate from "@/components/shell/ChromeGate";
 import Footer from "@/components/shell/Footer";
 import Header from "@/components/shell/Header";
 import Providers from "@/components/shell/Providers";
 import { getAllProducts } from "@/lib/catalog";
+import { retailOrigin } from "@/lib/partners/site";
 import { getStoreSettings } from "@/lib/settings.server";
-import "./globals.css";
-
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  style: ["normal", "italic"],
-});
-
-const syne = Syne({
-  variable: "--font-syne",
-  subsets: ["latin"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
+import { fontVariables } from "@/lib/fonts";
+import "../globals.css";
 
 export const metadata: Metadata = {
+  // Retail canonicals resolve against the retail origin; partner pages set their own (see partners/layout).
+  metadataBase: new URL(retailOrigin()),
   title: {
     default: "Hittica — Western Luxury Leather",
     template: "%s · Hittica",
@@ -40,7 +26,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cormorant.variable} ${syne.variable} ${inter.variable} h-full antialiased`}
+      className={`${fontVariables} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-canvas text-ink">
         <a

@@ -1,0 +1,33 @@
+# Hittica Partners — build state
+
+Branch `feature/hittica-partners-phase1` (worktree `.claude/worktrees/hittica-partners`), cut from `972989c` of
+`claude/hittica-b2b-catalogue-d03ede` (it carries the approved B2B catalogue data). Not merged, not pushed, not deployed.
+
+## Checklist
+- [x] **Phase 1** — partner site, host isolation, founder application + multi-SKU RFQ (persisted), admin queue, retail footer strip (off)
+- [ ] **Phase 2** — portal sign-in + tenant isolation; milestones/approvals/documents; brand inventory; supply-order quotes/approval/history; shipments; customer orders + returns (tracked independently); messages; admin workflows
+- [ ] **Phase 3** — invoices/receipts/payment status; restricted test payment adapter; reconciled settlements; sales/social analytics (CSV/manual + channel sync adapters, subject to credentials); security + E2E verification
+- [ ] **Phase 4** — verified staging; release / DNS / canonical decision
+
+## How it is isolated
+- One Next app, two surfaces. `src/proxy.ts` → `surface()`: on a partner host, clean URLs (`/founders`) are rewritten to `/partners/*`; staff paths (`/admin`, `/login`, `/api/admin|auth|partners`) pass through; **everything else (all retail paths) is 404, never a redirect**. Retail hosts answer 404 on `/partners/*`.
+- Two ROOT layouts via route groups: `src/app/(retail)/layout.tsx` (all existing retail/admin routes, moved unchanged into the group) and `src/app/partners/layout.tsx` (own `<html>`, header/footer; no cart, catalogue, session or Lenis providers). A runtime layout-segment hook was tried first and rejected: it blocks prerendering of dynamic routes. Partner motion = CSS + one-shot Framer reveals, all off under `prefers-reduced-motion`; no scroll hijacking. Fonts shared via `src/lib/fonts.ts`.
+- Config (`src/lib/partners/site.ts`): `PARTNER_HOSTS` (default `partners.localhost` only — **set `hittica.store,www.hittica.store` at release**), `PARTNERS_SITE_URL` (default `https://hittica.store`), `RETAIL_SITE_URL` (default `https://hittica.com`), `PARTNERS_INDEXABLE` (default off → `noindex`), `NEXT_PUBLIC_FOUNDERS_STRIP` (default off).
+- Partner pages set canonicals on the partner origin; retail root layout only sets `metadataBase` (per-page retail canonicals wait for the release decision).
+- Legacy `.store` retail mapping kept for review in `LEGACY_RETAIL_MAP` (site.ts); not applied.
+
+## Preview (local)
+`npm run dev -- -p 3100`, then `http://partners.localhost:3100/` (`*.localhost` resolves to loopback in Chromium/Firefox/curl; `allowedDevOrigins` is set). Retail stays on `http://localhost:3100/`. Seed: `npx prisma db seed` (admin `admin@hittica.com` per CLAUDE.md) and `npx tsx scripts/partners-fixtures.ts` (4 `[FIXTURE]` B2B listings, local DB only; refuses production / non-`file:./` URLs).
+
+## Data
+Migration `partners_phase1`: `FounderApplication` (journey: APPLIED → DISCOVERY → PROPOSAL_SENT → PROPOSAL_SIGNED → INVOICED → PAID → PORTAL_ACTIVE, + DECLINED/CLOSED), `PartnerRfq` + `PartnerRfqItem`. Both: stable reference (`HF-…`, `HR-…`), unique `idempotencyKey`, `isTest`, status history JSON, HMAC'd IP only. B2B listings reuse the existing published `B2BProduct` rows (equestrian, pet-products); RFQ line titles are snapshotted server-side from the catalogue.
+
+## Verified (local, prod build)
+build / `tsc` / lint / `npm test` (54) pass. Host isolation checked with `PARTNER_HOSTS=partners.localhost,hittica.store`: partner pages 200; `/shop`, `/product/*`, `/checkout`, `/b2b`, `/partners/*`, unknown → 404; retail host `/founders`, `/partners/*` → 404; `/admin` → login redirect. Founder application + RFQ submitted through the UI; retry with the same key returns the same reference; bad/missing Origin → 403; honeypot silently dropped; admin advanced a submission (APPLIED → DISCOVERY) with a role-checked API.
+
+## Open items
+- Retail unknown URLs now show Next's default 404 without retail chrome (there is no top-level layout any more); add `globalNotFound` or a retail catch-all if that matters.
+- Public-facing `$999` / `$4,000` / 12 months / 3 months social / 50:50 are worded as *proposed*; final figures come from the signed proposal. Needs owner sign-off before release.
+- No approved lifestyle photography exists: slots are labelled "Photo placeholder".
+- Submission emails (confirmation to applicant/buyer, team notification) are not wired yet; the page shows the reference.
+- Partner-host `robots.txt` / sitemap not added (site is `noindex` until release).

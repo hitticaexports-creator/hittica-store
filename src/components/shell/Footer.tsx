@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import FoundersStrip from "@/components/shell/FoundersStrip";
 import { CATEGORIES } from "@/lib/categories";
 
 export default function Footer() {
   return (
-    <footer className="relative mt-auto overflow-hidden border-t border-hairline bg-canvas">
+    <div className="mt-auto">
+    <FoundersStrip />
+    <footer className="relative overflow-hidden border-t border-hairline bg-canvas">
       <div className="mx-auto max-w-[1500px] px-5 pb-10 pt-20 md:px-10">
         <div className="grid gap-16 lg:grid-cols-[1.2fr_1fr]">
           <div>
@@ -56,6 +59,7 @@ export default function Footer() {
         </div>
       </div>
     </footer>
+    </div>
   );
 }
 
