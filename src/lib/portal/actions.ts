@@ -12,6 +12,7 @@ import * as AN from "@/lib/portal/analytics";
 import { dollarsToCents } from "@/lib/admin/api";
 import { notifyInvite, notifyStatusLink } from "@/lib/partners/notify";
 import { prisma } from "@/lib/prisma";
+import { startInvoiceCheckout } from "@/lib/payments/invoice-checkout";
 import { audit } from "@/lib/portal/core";
 
 /*
@@ -104,6 +105,8 @@ export const issueInvoiceAction = async (id: string) => run((a) => F.issueInvoic
 export const voidInvoiceAction = async (id: string) => run((a) => F.voidInvoice(a, id).then(() => "Invoice voided."));
 export const recordPaymentAction = async (invoiceId: string, fd: FormData) =>
   run((a) => F.recordPayment(a, invoiceId, { amountCents: dollarsToCents(s(fd, "amount")) ?? NaN, currency: s(fd, "currency"), method: s(fd, "method"), reference: s(fd, "reference"), idempotencyKey: s(fd, "key"), receivedAt: s(fd, "receivedAt") || null }).then((r) => (r.replayed ? "Already recorded (same request): receipt " : "Recorded. Receipt ") + r.payment.receiptNumber + (r.activated ? ". Onboarding paid: operational portal is now open." : "")));
+/** Founder: open Stripe Checkout (test mode) for the invoice balance. Returns the hosted page URL as the message. */
+export const startCheckoutAction = async (invoiceId: string) => run(async (a) => (await startInvoiceCheckout(a, invoiceId)).url);
 export const reconcileAction = async (ventureId: string) => run((a) => F.reconcileInvoices(a, ventureId).then((r) => `Checked ${r.checked} invoices; ${r.fixed.length} corrected.`));
 export const prepareSettlementAction = async (ventureId: string, fd: FormData) => run((a) => F.prepareSettlement(a, ventureId, { period: s(fd, "period") }).then(() => "Settlement drafted from confirmed ledger entries."));
 export const confirmTermsAction = async (ventureId: string, fd: FormData) => run((a) => F.confirmSettlementTerms(a, ventureId, { reserveBps: Math.round(Number(s(fd, "reserve")) * 100), note: s(fd, "note") }).then(() => "Agreed terms recorded."));

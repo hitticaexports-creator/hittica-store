@@ -842,6 +842,7 @@ model Invoice {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   payments    Payment[]
+  checkouts   InvoiceCheckout[]
 
   @@index([ventureId, status])
 }
@@ -977,4 +978,31 @@ model LedgerEntry {
   createdAt       DateTime  @default(now())
 
   @@index([ventureId, period])
+}
+
+/// One Stripe Checkout Session created for an invoice balance (TEST mode only in this build). Server-calculated amount.
+model InvoiceCheckout {
+  id          String    @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  ventureId   String
+  sessionId   String    @unique
+  amountCents Int
+  currency    String
+  livemode    Boolean   @default(false)
+  url         String?
+  /// OPEN | COMPLETE | EXPIRED | NEEDS_REVIEW
+  status      String    @default("OPEN")
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([invoiceId, status])
+}
+
+/// Stripe event ids already processed (webhook de-duplication).
+model StripeEvent {
+  id         String   @id
+  type       String
+  outcome    String
+  receivedAt DateTime @default(now())
 }

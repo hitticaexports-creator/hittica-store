@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import ActionForm from "@/components/portal/ActionForm";
+import PayByCard from "@/components/portal/PayByCard";
 import { Badge, Empty, Panel, input, lab, money, when } from "@/components/portal/ui";
 import { adapterStatuses } from "@/lib/integrations/adapters";
 import * as A from "@/lib/portal/actions";
@@ -14,10 +15,10 @@ type Await<T> = T extends Promise<infer U> ? U : T;
 const cents = (n: number, cur: string) => money(n, cur);
 
 /* ───── invoices, receipts, test payments ───── */
-export function Billing({ items, mode, ventureId, cur }: { items: Await<ReturnType<typeof loadInvoices>>; mode: Mode; ventureId: string; cur: string }) {
+export function Billing({ items, mode, ventureId, cur, cardEnabled = false }: { items: Await<ReturnType<typeof loadInvoices>>; mode: Mode; ventureId: string; cur: string; cardEnabled?: boolean }) {
   return (
     <Panel title="Invoices & receipts" kicker="Records only · no live charges">
-      <p className="mb-4 text-xs text-taupe">Payments here are records entered by Hittica finance: MANUAL = a bank or processor receipt reconciled by staff (opens the portal once the onboarding invoice is covered), TEST = demo ventures only. Nothing on this page charges a card or moves money.</p>
+      <p className="mb-4 text-xs text-taupe">Payments here are records entered by Hittica finance: MANUAL = a bank or processor receipt reconciled by staff (opens the portal once the onboarding invoice is covered), TEST = demo ventures only. Nothing on this page charges a real card or moves real money; the only card option is Stripe test mode on demo invoices.</p>
       {items.length === 0 ? <Empty>No invoices yet.</Empty> : (
         <ul className="grid gap-4">
           {items.map((inv) => {
@@ -28,6 +29,7 @@ export function Billing({ items, mode, ventureId, cur }: { items: Await<ReturnTy
                 <ul className="mt-2 text-xs text-taupe">{lines.map((l, i) => <li key={i}>{l.quantity} × {l.description} — {cents(l.unitCents, inv.currency)}</li>)}</ul>
                 <p className="mt-2 text-sm">Paid {cents(inv.paidCents, inv.currency)} · due {cents(inv.totalCents - inv.paidCents, inv.currency)}{inv.dueAt ? ` · by ${when(inv.dueAt)}` : ""}</p>
                 {inv.payments.length > 0 && <ul className="mt-2 grid gap-1 text-xs">{inv.payments.map((p) => <li key={p.id}>{when(p.receivedAt)} · {cents(p.amountCents, p.currency)} · {p.method}{p.reference ? ` · ${p.reference}` : ""} · <a className="text-cognac underline underline-offset-4" href={`/api/portal/receipts/${p.id}`} target="_blank" rel="noreferrer">Receipt {p.receiptNumber}</a></li>)}</ul>}
+                {mode === "founder" && cardEnabled && inv.isDemo && ["ISSUED", "PART_PAID"].includes(inv.status) && <PayByCard invoiceId={inv.id} />}
                 {mode === "staff" && (
                   <div className="mt-3 flex flex-wrap items-end gap-3">
                     {inv.status === "DRAFT" && <ActionForm action={A.issueInvoiceAction.bind(null, inv.id) as never} submit="Issue" />}
