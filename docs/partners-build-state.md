@@ -67,7 +67,7 @@ build / `tsc` / lint / `npm test` (54) pass. Host isolation checked with `PARTNE
 - **Tests:** loss month then profit month, unpaid-but-shipped order contributes 0, onboarding payment does not touch gross, cross-venture order id refused, over-collection refused, chronological order, frozen rows, terms gate, odd-cent property.
 
 ## Editorial photos (2026-12-15)
-Three Pexels photos (free commercial licence; links kept in `src/lib/partners/photos.ts`), optimised to WebP in `public/images/partners/`: craft still life, stitching awl workshop, tooled saddle. Labelled "Editorial example · not a Hittica product", alt text describes only what is visible (no staff or product claims). Pexels pages block scripts (403), so photographer names are not recorded (`credit: Pexels contributor`); licence needs no attribution. Hover zoom is disabled under reduced motion.
+Three Pexels photos (free commercial licence; links kept in `src/lib/partners/photos.ts`), optimised to WebP in `public/images/partners/`: craft still life, stitching awl workshop, tooled saddle. Labelled "Editorial example · not a Hittica product", alt text describes only what is visible (no staff or product claims). Photographers (from the live Pexels pages, via Codex QA): Vlada Karpovich (4452514, 4452630), Barbara Olsen (7883171); shown in the caption beside the Pexels link. Pexels licence needs no attribution. Hover zoom is disabled under reduced motion.
 
 ## Release / DNS / canonical / rollback notes (prepared — NOT executed)
 1. **Do not** merge, push `master`, deploy, or touch DNS until the owner confirms. Codex review of Phase 1–3 commits first.
@@ -78,7 +78,7 @@ Three Pexels photos (free commercial licence; links kept in `src/lib/partners/ph
 6. **Rollback:** `git revert <release commits>` on `master` → push → `deploy.sh`. The migrations are additive, so the previous build keeps working against the migrated DB (unused tables). Restore `/var/www/hittica-data/backups/prod-*.db` only on explicit owner confirmation (it discards orders/users created since).
 
 ## Still missing / real dependencies
-- Hittica's own photography does not exist yet; the Pexels set is editorial stand-in (Unsplash connector still blocked: email unconfirmed). Photographer names not captured.
+- Hittica's own photography does not exist yet; the Pexels set is editorial stand-in (Unsplash connector still blocked: email unconfirmed).
 - No emails: invites, status links and OTP-style notices are copied by staff by hand (Brevo key invalid / IP unauthorised — see CLAUDE.md Step 7b).
 - No channel/courier/payment sync (needs credentials + builds); no payout or live charge by design.
 - FINANCE role has services but no dedicated UI; dual-control sign-off (second person) not enforced.

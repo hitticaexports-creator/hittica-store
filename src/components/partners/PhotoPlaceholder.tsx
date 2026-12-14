@@ -31,7 +31,7 @@ export default function PhotoPlaceholder({ photo, tone = "#9A5B25", className = 
         <span>{photo.label}</span>
         <span className="text-cognac">
           {real ? (
-            <>Editorial example · not a Hittica product{photo.source ? <> · {photo.sourceUrl ? <a href={photo.sourceUrl} rel="noopener noreferrer" className="underline underline-offset-2">{photo.source}</a> : photo.source}</> : null}</>
+            <>Editorial example · not a Hittica product{photo.credit ? <> · {photo.credit}</> : null}{photo.source ? <> / {photo.sourceUrl ? <a href={photo.sourceUrl} rel="noopener noreferrer" className="underline underline-offset-2">{photo.source}</a> : photo.source}</> : null}</>
           ) : (
             "Photo placeholder"
           )}
