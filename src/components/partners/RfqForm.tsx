@@ -8,7 +8,8 @@ import { useSubmit } from "@/components/partners/useSubmit";
 import { RFQ_TIMINGS } from "@/lib/partners/journey";
 import { rfq, useRfqLines } from "@/lib/partners/rfq-store";
 
-export default function RfqForm() {
+export default function RfqForm({ liveCount }: { liveCount: number }) {
+  const general = liveCount === 0;
   const lines = useRfqLines();
   const { phase, error, field: bad, reference, submit } = useSubmit("/api/partners/rfq");
 
@@ -32,7 +33,7 @@ export default function RfqForm() {
     const ok = await submit({
       company: get("company"), contactName: get("contactName"), email: get("email"), phone: get("phone"), country: get("country"),
       businessType: get("businessType"), timing: get("timing"), customisation: get("customisation"), notes: get("notes"),
-      lines: lines.map((l) => ({ reference: l.reference, quantity: l.quantity })), website: get("website"),
+      lines: general ? [] : lines.map((l) => ({ reference: l.reference, quantity: l.quantity })), general, website: get("website"),
     });
     if (ok) rfq.clear();
   }
@@ -41,6 +42,9 @@ export default function RfqForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-10">
+      {general ? (
+        <p className="border border-hairline bg-cream p-5 text-sm leading-relaxed text-taupe">No Equestrian or Pet products are published to quote yet. Send a general enquiry describing what you are looking for and we will reply.</p>
+      ) : (
       <section aria-labelledby="rfq-lines">
         <h2 id="rfq-lines" className="font-display text-[11px] uppercase tracking-[0.34em] text-cognac">Products in this request</h2>
         {lines.length === 0 ? (
@@ -66,6 +70,7 @@ export default function RfqForm() {
         )}
         {err("lines")}
       </section>
+      )}
 
       <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
 
@@ -85,11 +90,11 @@ export default function RfqForm() {
           {err("timing")}
         </div>
         <div className="md:col-span-2"><label className={label} htmlFor="customisation">Customisation (optional)</label><textarea id="customisation" name="customisation" rows={3} maxLength={1500} placeholder="Branding, colours, sizes, packaging…" className={field} /></div>
-        <div className="md:col-span-2"><label className={label} htmlFor="notes">Anything else (optional)</label><textarea id="notes" name="notes" rows={3} maxLength={1500} className={field} /></div>
+        <div className="md:col-span-2"><label className={label} htmlFor="notes">{general ? "What are you looking for?" : "Anything else (optional)"}</label><textarea id="notes" name="notes" rows={general ? 5 : 3} maxLength={1500} required={general} className={field} />{err("notes")}</div>
       </section>
 
       {error && !bad && <p role="alert" className="border border-cognac/40 bg-cream p-4 text-sm text-cognac">{error}</p>}
-      <div><button type="submit" disabled={phase === "sending" || lines.length === 0} className={btnInk}>{phase === "sending" ? "Sending…" : "Send quote request"}</button>
+      <div><button type="submit" disabled={phase === "sending" || (!general && lines.length === 0)} className={btnInk}>{phase === "sending" ? "Sending…" : general ? "Send enquiry" : "Send quote request"}</button>
         <p className="mt-3 text-xs text-taupe">This is a request for a quote, not an order. Nothing is charged.</p></div>
     </form>
   );

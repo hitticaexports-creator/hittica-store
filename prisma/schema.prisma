@@ -447,6 +447,9 @@ model FounderApplication {
   stage          String
   audience       String?
   message        String
+  /// Privacy notice version the applicant agreed to, and when (server clock)
+  consentVersion String?
+  consentAt      DateTime?
   status         String   @default("APPLIED")
   internalNote   String?
   /// [{ at, from, to, by }]
@@ -478,6 +481,8 @@ model PartnerRfq {
   timing         String
   customisation  String?
   notes          String?
+  /// True when sent without catalogue lines (only allowed while no Equestrian/Pet listing is live)
+  isGeneral      Boolean  @default(false)
   /// "NEW" | "REVIEWING" | "QUOTED" | "CLOSED"
   status         String   @default("NEW")
   internalNote   String?

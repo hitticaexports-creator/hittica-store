@@ -6,6 +6,7 @@ import {
   isPartnerHost,
   isPartnerRoute,
   isPassthrough,
+  requestHost,
 } from "@/lib/partners/site";
 
 const AUTH_GATED = /^\/(account|admin|api\/admin|login|register)(\/|$)/;
@@ -18,7 +19,7 @@ const MISSING = `${PARTNER_PREFIX}/unavailable`;
  */
 function surface(req: NextRequest): NextResponse | null {
   const { pathname } = req.nextUrl;
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  const host = requestHost(req);
   const direct = pathname === PARTNER_PREFIX || pathname.startsWith(`${PARTNER_PREFIX}/`);
 
   if (isPartnerHost(host)) {

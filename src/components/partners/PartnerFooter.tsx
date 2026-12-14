@@ -4,7 +4,7 @@ import { eyebrow, wrap } from "@/components/partners/styles";
 const COLS: { title: string; links: [string, string][] }[] = [
   { title: "Founders Studio", links: [["The programme", "/founders"], ["Apply", "/apply"], ["Founder login", "/portal"]] },
   { title: "B2B Trade", links: [["Trade overview", "/trade"], ["Equestrian", "/trade/equestrian"], ["Pet", "/trade/pet"], ["Request a quote", "/trade/rfq"]] },
-  { title: "Hittica Partners", links: [["About", "/about"], ["Contact", "/contact"]] },
+  { title: "Hittica Partners", links: [["About", "/about"], ["Contact", "/contact"], ["Privacy", "/privacy"]] },
 ];
 
 export default function PartnerFooter() {

@@ -3,6 +3,7 @@ import PLink from "@/components/partners/PLink";
 import Reveal from "@/components/partners/Reveal";
 import Stitch from "@/components/partners/Stitch";
 import { btnInk, btnLine, eyebrow, wrap } from "@/components/partners/styles";
+import { PHOTOS } from "@/lib/partners/photos";
 import { partnerMeta } from "@/lib/partners/seo";
 
 export const metadata = partnerMeta(
@@ -47,7 +48,7 @@ export default function FoundersPage() {
               <PLink href="/portal" className={btnLine}>Founder login</PLink>
             </div>
           </div>
-          <PhotoPlaceholder id="founders" label="Founder at the bench" className="partner-rise aspect-[4/5] [animation-delay:200ms]" />
+          <PhotoPlaceholder photo={PHOTOS.founders} priority className="partner-rise aspect-[4/5] [animation-delay:200ms]" />
         </div>
       </section>
 

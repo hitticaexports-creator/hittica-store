@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { btnInk, btnLine, field, Pill } from "@/components/admin/ui";
 import { adminFetch } from "@/lib/client/admin";
-import { FOUNDER_STATUSES, RFQ_STATUSES, founderStatusLabel, nextFounderStatus, nextRfqStatus, rfqStatusLabel } from "@/lib/partners/journey";
+import { allowedFounderTargets, allowedRfqTargets, founderStatusLabel, nextFounderStatus, nextRfqStatus, rfqStatusLabel } from "@/lib/partners/journey";
 
 export interface FounderRow {
   id: string; reference: string; fullName: string; email: string; country: string; phone: string | null; brandName: string | null;
@@ -13,14 +13,14 @@ export interface FounderRow {
 }
 export interface RfqRow {
   id: string; reference: string; company: string; contactName: string; email: string; phone: string | null; country: string; businessType: string | null;
-  timing: string; customisation: string | null; notes: string | null; status: string; internalNote: string | null; isTest: boolean; createdAt: string;
+  isGeneral: boolean; timing: string; customisation: string | null; notes: string | null; status: string; internalNote: string | null; isTest: boolean; createdAt: string;
   items: { id: string; reference: string; title: string; quantity: number }[];
 }
 
 const stamp = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 
-function Card({ kind, id, reference, title, sub, test, status, statuses, label, next, note: initialNote, createdAt, children }: {
-  kind: "founders" | "rfqs"; id: string; reference: string; title: string; sub: string; test: boolean; status: string; statuses: readonly string[];
+function Card({ kind, id, reference, title, sub, test, status, targets, label, next, note: initialNote, createdAt, children }: {
+  kind: "founders" | "rfqs"; id: string; reference: string; title: string; sub: string; test: boolean; status: string; targets: readonly string[];
   label: (s: string) => string; next: string | null; note: string | null; createdAt: string; children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -51,9 +51,12 @@ function Card({ kind, id, reference, title, sub, test, status, statuses, label, 
           {children}
           <div className="grid gap-3 sm:grid-cols-[auto_auto_1fr] sm:items-end">
             {next && <button type="button" disabled={busy} onClick={() => save({ status: next })} className={btnInk}>Advance to {label(next)}</button>}
-            <select aria-label="Set status" value={st} disabled={busy} onChange={(e) => save({ status: e.target.value })} className={field}>
-              {statuses.map((s) => <option key={s} value={s}>{label(s)}</option>)}
-            </select>
+            {targets.length > 0 && (
+              <select aria-label="Move to" value="" disabled={busy} onChange={(e) => e.target.value && save({ status: e.target.value })} className={field}>
+                <option value="">Move to…</option>
+                {targets.map((s) => <option key={s} value={s}>{label(s)}</option>)}
+              </select>
+            )}
           </div>
           <div>
             <label className="mb-1.5 block font-display text-[10px] uppercase tracking-[0.28em] text-taupe" htmlFor={`n-${id}`}>Internal note</label>
@@ -81,7 +84,7 @@ export default function PartnerQueue({ founders, rfqs }: { founders: FounderRow[
       <ul className="mt-6 grid gap-3">
         {tab === "founders" && (founders.length === 0 ? <li className="p-8 text-center text-sm text-taupe">No founder applications yet.</li> : founders.map((r) => (
           <Card key={r.id} kind="founders" id={r.id} reference={r.reference} title={r.fullName} sub={`${r.country} · ${r.track.toLowerCase()}`} test={r.isTest} status={r.status}
-            statuses={FOUNDER_STATUSES} label={founderStatusLabel} next={nextFounderStatus(r.status)} note={r.internalNote} createdAt={r.createdAt}>
+            targets={allowedFounderTargets(r.status)} label={founderStatusLabel} next={nextFounderStatus(r.status)} note={r.internalNote} createdAt={r.createdAt}>
             <dl className="grid gap-4 sm:grid-cols-2">
               {kv("Email", r.email)}{kv("Phone", r.phone)}{kv("Brand", r.brandName)}{kv("Stage", r.stage)}
               {kv("Categories", Array.isArray(r.categories) ? r.categories.join(", ") : "")}{kv("Audience", r.audience)}
@@ -90,8 +93,8 @@ export default function PartnerQueue({ founders, rfqs }: { founders: FounderRow[
           </Card>
         )))}
         {tab === "rfqs" && (rfqs.length === 0 ? <li className="p-8 text-center text-sm text-taupe">No quote requests yet.</li> : rfqs.map((r) => (
-          <Card key={r.id} kind="rfqs" id={r.id} reference={r.reference} title={r.company} sub={`${r.country} · ${r.items.length} product${r.items.length === 1 ? "" : "s"}`} test={r.isTest} status={r.status}
-            statuses={RFQ_STATUSES} label={rfqStatusLabel} next={nextRfqStatus(r.status)} note={r.internalNote} createdAt={r.createdAt}>
+          <Card key={r.id} kind="rfqs" id={r.id} reference={r.reference} title={r.company} sub={r.isGeneral ? `${r.country} · general enquiry` : `${r.country} · ${r.items.length} product${r.items.length === 1 ? "" : "s"}`} test={r.isTest} status={r.status}
+            targets={allowedRfqTargets(r.status)} label={rfqStatusLabel} next={nextRfqStatus(r.status)} note={r.internalNote} createdAt={r.createdAt}>
             <dl className="grid gap-4 sm:grid-cols-2">
               {kv("Contact", `${r.contactName} · ${r.email}`)}{kv("Phone", r.phone)}{kv("Business", r.businessType)}{kv("Timing", r.timing)}
               <div className="sm:col-span-2">{kv("Customisation", r.customisation)}</div><div className="sm:col-span-2">{kv("Notes", r.notes)}</div>

@@ -24,11 +24,20 @@ const bare = (host: string) => host.toLowerCase().replace(/:\d+$/, "");
 
 export const isPartnerHost = (host: string | null | undefined) => !!host && partnerHosts().includes(bare(host));
 
-/** Public routes of the partner site, as the visitor sees them on a partner host. */
-export const PARTNER_ROUTES = ["/", "/founders", "/apply", "/portal", "/trade", "/about", "/contact"] as const;
+/**
+ * The host a request was addressed to. Only the Host header is trusted by default: X-Forwarded-Host is
+ * client-controllable unless the proxy in front overwrites it, so it counts only with TRUST_FORWARDED_HOST=1
+ * (set that only behind a proxy that always overwrites it).
+ */
+export const requestHost = (req: { headers: Headers }) =>
+  (process.env.TRUST_FORWARDED_HOST === "1" ? req.headers.get("x-forwarded-host") : null) ?? req.headers.get("host") ?? "";
 
-/** Paths a partner host passes through untouched (staff admin + auth + the partner APIs). */
-export const PARTNER_PASSTHROUGH = ["/api/partners", "/api/admin", "/api/auth", "/admin", "/login"] as const;
+/** Public routes of the partner site, as the visitor sees them on a partner host. */
+export const PARTNER_ROUTES = ["/", "/founders", "/apply", "/portal", "/trade", "/about", "/contact", "/privacy"] as const;
+
+/** Paths a partner host passes through untouched (partner APIs + auth endpoints for the Phase 2 portal). */
+/** Staff admin and the retail login are NOT served on a partner host (they use the retail layout); use the retail host. */
+export const PARTNER_PASSTHROUGH = ["/api/partners", "/api/auth"] as const;
 
 export const isPartnerRoute = (pathname: string) =>
   PARTNER_ROUTES.some((r) => (r === "/" ? pathname === "/" : pathname === r || pathname.startsWith(`${r}/`)));

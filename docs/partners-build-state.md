@@ -25,6 +25,13 @@ Migration `partners_phase1`: `FounderApplication` (journey: APPLIED → DISCOVER
 ## Verified (local, prod build)
 build / `tsc` / lint / `npm test` (54) pass. Host isolation checked with `PARTNER_HOSTS=partners.localhost,hittica.store`: partner pages 200; `/shop`, `/product/*`, `/checkout`, `/b2b`, `/partners/*`, unknown → 404; retail host `/founders`, `/partners/*` → 404; `/admin` → login redirect. Founder application + RFQ submitted through the UI; retry with the same key returns the same reference; bad/missing Origin → 403; honeypot silently dropped; admin advanced a submission (APPLIED → DISCOVERY) with a role-checked API.
 
+## Fix pass (Codex review)
+- Admin PATCH: forward-only transitions, one compare-and-set UPDATE on `updatedAt` (409 on conflict) writing status + audit entry together. PAID / PORTAL_ACTIVE are not reachable by a click (422); terminal states are final.
+- Consent: `FounderApplication.consentVersion/consentAt` (server clock) from `PRIVACY_CONSENT_VERSION`; `/privacy` is draft wording pending legal review.
+- RFQ: server accepts only published `equestrian`/`pet-products` items; `PartnerRfq.isGeneral` enquiry allowed only while none is live (form switches automatically).
+- Isolation: partner host serves only partner pages + `/api/partners` + `/api/auth`; `/login`, `/admin`, `/api/admin` are 404 there (admins use the retail host). Partner pages sit in their own root layout and carry no retail data (checked in HTML). Host is read from `Host` only; `X-Forwarded-Host` is ignored unless `TRUST_FORWARDED_HOST=1`. **Deploy must still ensure nginx sets `proxy_set_header Host $host;` (not verified, production untouched).**
+- Photos: Unsplash connector still refuses ("Your email address has not been confirmed"); polished placeholders + source registry in `src/lib/partners/photos.ts`.
+
 ## Open items
 - Retail unknown URLs now show Next's default 404 without retail chrome (there is no top-level layout any more); add `globalNotFound` or a retail catch-all if that matters.
 - Public-facing `$999` / `$4,000` / 12 months / 3 months social / 50:50 are worded as *proposed*; final figures come from the signed proposal. Needs owner sign-off before release.

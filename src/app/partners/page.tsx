@@ -4,6 +4,7 @@ import PLink from "@/components/partners/PLink";
 import Reveal from "@/components/partners/Reveal";
 import Stitch from "@/components/partners/Stitch";
 import { btnInk, btnLine, eyebrow, wrap } from "@/components/partners/styles";
+import { PHOTOS } from "@/lib/partners/photos";
 import { partnerMeta } from "@/lib/partners/seo";
 
 export const metadata = partnerMeta(
@@ -49,9 +50,9 @@ export default function PartnersHome() {
             </div>
           </div>
           <div className="partner-rise grid grid-cols-[1.2fr_1fr] gap-3 [animation-delay:200ms]">
-            <PhotoPlaceholder id="hero-a" label="Workshop, hand finishing" className="row-span-2 aspect-[3/4.4]" />
-            <PhotoPlaceholder id="hero-b" label="Belt detail" tone="#6B3F1D" className="aspect-[1/1]" />
-            <PhotoPlaceholder id="hero-c" label="Saddlery" tone="#B89352" className="aspect-[1/1.1]" />
+            <PhotoPlaceholder photo={PHOTOS.heroWorkshop} priority className="row-span-2 aspect-[3/4.4]" />
+            <PhotoPlaceholder photo={PHOTOS.heroBelt} tone="#6B3F1D" className="aspect-[1/1]" />
+            <PhotoPlaceholder photo={PHOTOS.heroSaddlery} tone="#B89352" className="aspect-[1/1.1]" />
           </div>
         </div>
       </section>

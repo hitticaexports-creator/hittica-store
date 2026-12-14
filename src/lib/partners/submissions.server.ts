@@ -6,10 +6,12 @@ import {
   FOUNDER_CATEGORIES,
   FOUNDER_STAGES,
   FOUNDER_TRACKS,
+  PRIVACY_CONSENT_VERSION,
+  RFQ_CATEGORIES,
   RFQ_MAX_LINES,
   RFQ_TIMINGS,
 } from "@/lib/partners/journey";
-import { partnerHosts } from "@/lib/partners/site";
+import { partnerHosts, requestHost } from "@/lib/partners/site";
 
 export class SubmissionError extends Error {
   constructor(
@@ -44,7 +46,7 @@ export function originAllowed(req: Request): boolean {
   } catch {
     return false;
   }
-  const own = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();
+  const own = requestHost(req).toLowerCase();
   if (own && host === own) return true;
   const bare = host.replace(/:\d+$/, "");
   if (partnerHosts().includes(bare)) return true;
@@ -98,7 +100,9 @@ export function parseFounder(body: Record<string, unknown>): FounderInput {
   if (!categories.length) throw new SubmissionError("Choose at least one product category.", "categories");
   const message = str(body.message, 2000);
   if (message.length < 20) throw new SubmissionError("Tell us a little about your brand idea (at least 20 characters).", "message");
-  if (body.consent !== true) throw new SubmissionError("Please confirm we may contact you about your application.", "consent");
+  if (body.consent !== true || str(body.consentVersion, 20) !== PRIVACY_CONSENT_VERSION) {
+    throw new SubmissionError("Please confirm the privacy notice and that we may contact you about your application.", "consent");
+  }
 
   return {
     fullName,
@@ -135,6 +139,8 @@ export async function createFounderApplication(input: FounderInput, key: string,
           idempotencyKey: key,
           ...input,
           categories: input.categories,
+          consentVersion: PRIVACY_CONSENT_VERSION,
+          consentAt: new Date(),
           history: [{ at: new Date().toISOString(), from: null, to: "APPLIED", by: "applicant" }],
           ipHash,
         },
@@ -164,6 +170,7 @@ export interface RfqInput {
   customisation: string | null;
   notes: string | null;
   lines: { reference: string; quantity: number }[];
+  general: boolean;
 }
 
 const MAX_QTY = 1_000_000;
@@ -182,10 +189,15 @@ export function parseRfq(body: Record<string, unknown>): RfqInput {
   const timing = str(body.timing, 12);
   if (!RFQ_TIMINGS.some(([k]) => k === timing)) throw new SubmissionError("Tell us when you need the goods.", "timing");
 
-  if (!Array.isArray(body.lines) || !body.lines.length) throw new SubmissionError("Add at least one product to your request.", "lines");
-  if (body.lines.length > RFQ_MAX_LINES) throw new SubmissionError(`A request can include up to ${RFQ_MAX_LINES} products.`, "lines");
+  const general = body.general === true;
+  const rawLines = Array.isArray(body.lines) ? body.lines : [];
+  if (general) {
+    if (rawLines.length) throw new SubmissionError("A general enquiry cannot include products.", "lines");
+    if (str(body.notes, 1500).length < 10) throw new SubmissionError("Tell us what you are looking for (at least 10 characters).", "notes");
+  } else if (!rawLines.length) throw new SubmissionError("Add at least one product to your request.", "lines");
+  if (rawLines.length > RFQ_MAX_LINES) throw new SubmissionError(`A request can include up to ${RFQ_MAX_LINES} products.`, "lines");
   const seen = new Set<string>();
-  const lines = body.lines.map((raw) => {
+  const lines = rawLines.map((raw) => {
     const row = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
     const reference = str(row.reference, 32);
     if (!/^HT-B2B-[0-9A-F]{12}$/.test(reference)) throw new SubmissionError("One of the products in your request is not valid.", "lines");
@@ -210,6 +222,7 @@ export function parseRfq(body: Record<string, unknown>): RfqInput {
     customisation: optional(body.customisation, 1500),
     notes: optional(body.notes, 1500),
     lines,
+    general,
   };
 }
 
@@ -227,9 +240,14 @@ export async function createRfq(input: RfqInput, key: string, ipHash: string | n
     throw new SubmissionError("We have received several requests from you recently. Please wait a little before sending another.", undefined, 429);
   }
 
-  // Snapshot title/category from the published catalogue; never trust client-supplied text.
+  // Only published Equestrian / Pet listings are quotable. General enquiries are accepted only while none is live.
+  const live = await prisma.b2BProduct.count({ where: { status: "PUBLISHED", category: { in: [...RFQ_CATEGORIES] } } });
+  if (input.general && live > 0) {
+    throw new SubmissionError("Products are available to quote. Please add them to your request.", "lines");
+  }
+  // Snapshot title/category from the catalogue; never trust client-supplied text.
   const products = await prisma.b2BProduct.findMany({
-    where: { status: "PUBLISHED", reference: { in: input.lines.map((l) => l.reference) } },
+    where: { status: "PUBLISHED", category: { in: [...RFQ_CATEGORIES] }, reference: { in: input.lines.map((l) => l.reference) } },
     select: { reference: true, title: true, category: true, subcategory: true },
   });
   const byRef = new Map(products.map((p) => [p.reference, p]));
@@ -252,6 +270,7 @@ export async function createRfq(input: RfqInput, key: string, ipHash: string | n
           timing: input.timing,
           customisation: input.customisation,
           notes: input.notes,
+          isGeneral: input.general,
           history: [{ at: new Date().toISOString(), from: null, to: "NEW", by: "buyer" }],
           ipHash,
           items: {

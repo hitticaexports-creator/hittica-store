@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import PLink from "@/components/partners/PLink";
 import { btnInk, btnLine, field, label } from "@/components/partners/styles";
 import { useSubmit } from "@/components/partners/useSubmit";
-import { FOUNDER_CATEGORIES, FOUNDER_STAGES, FOUNDER_TRACKS } from "@/lib/partners/journey";
+import { FOUNDER_CATEGORIES, FOUNDER_STAGES, FOUNDER_TRACKS, PRIVACY_CONSENT_VERSION } from "@/lib/partners/journey";
 
 export default function FounderApplyForm() {
   const { phase, error, field: bad, reference, submit } = useSubmit("/api/partners/apply");
@@ -33,7 +33,7 @@ export default function FounderApplyForm() {
     await submit({
       fullName: get("fullName"), email: get("email"), country: get("country"), phone: get("phone"), brandName: get("brandName"),
       track: get("track"), stage: get("stage"), categories: cats, audience: get("audience"), message: get("message"),
-      consent: f.get("consent") === "on", website: get("website"),
+      consent: f.get("consent") === "on", consentVersion: PRIVACY_CONSENT_VERSION, website: get("website"),
     });
   }
 
@@ -93,7 +93,7 @@ export default function FounderApplyForm() {
       <div>
         <label className="flex cursor-pointer items-start gap-3 text-sm text-taupe">
           <input type="checkbox" name="consent" required className="mt-1 accent-[#9a5b25]" />
-          <span>You may email me about this application. Applying is free and commits me to nothing.</span>
+          <span>I have read the <PLink href="/privacy" className="text-cognac underline underline-offset-4">privacy notice</PLink> and you may email me about this application. Applying is free and commits me to nothing.</span>
         </label>
         {err("consent")}
       </div>
