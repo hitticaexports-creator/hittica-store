@@ -5,6 +5,7 @@ Process and rollback rules: see **Deployment & Rollback Protocol** in `CLAUDE.md
 
 | Date / time (server) | Commit | Summary | DB backup (`/var/www/hittica-data/backups/`) |
 | --- | --- | --- | --- |
+| 2026-12-14 07:40 | `e16a0eb` | Hosted Listing Preparation: load `hosted.js` in both workspace pages (fixes disabled seller/category dropdowns); "Upload as drafts" for retail and B2B via existing importers. No migrations; `hittica-catalogue` worker restarted. | `prod-2026-12-14-0740.db` |
 | 2026-12-14 06:34 | `3840b31` | Hosted Listing Preparation: `CATALOGUE_STAFF` role (workspace + draft imports only), loopback worker relay, Admin → Catalogue Staff; B2B ZIP limit 10. No schema migration. Worker venv/unit/token/seller registry installed; worker stays stopped until `OPENAI_API_KEY` is added to `/etc/hittica-catalogue/worker.env`. | `prod-2026-12-14-0634.db` |
 | 2026-12-10 15:08 | `6b35fcb` | Admin products: row checkboxes, delete selected / delete all (typed confirm), bulk edit (visibility, featured, 3D hero, category, price set/%), per-row edit + delete; `POST /api/admin/products/bulk`. No migrations. | `prod-2026-12-10-1508.db` |
 | 2026-12-10 14:10 | `9879907` | B2B quote-only catalogue (`/b2b`, 8 categories), Request a quote + enquiry queue, B2B ZIP importer (drafts, explicit publish), hidden-until-configured WhatsApp action, shared supplier-name copy validator. Migration `b2b_catalogue` (additive: `B2BProduct`, `B2BEnquiry`). No listings published; WhatsApp unset. | `prod-2026-12-10-1410.db` |
