@@ -35,9 +35,9 @@ export function Milestones({ items, mode, ventureId }: { items: { id: string; ti
       </ol>
       {mode === "staff" && (
         <ActionForm action={A.addMilestoneAction.bind(null, ventureId)} submit="Add milestone" className="mt-6 grid gap-3 border-t border-hairline pt-5 sm:grid-cols-3">
-          <div><label className={lab}>Title</label><input name="title" required className={input} /></div>
-          <div><label className={lab}>Detail</label><input name="detail" className={input} /></div>
-          <div><label className={lab}>Due</label><input name="dueAt" type="date" className={input} /></div>
+          <div><label className={lab}>Title</label><input name="title" aria-label="Milestone title" required className={input} /></div>
+          <div><label className={lab}>Detail</label><input name="detail" aria-label="Milestone detail" className={input} /></div>
+          <div><label className={lab}>Due</label><input name="dueAt" aria-label="Milestone due date" type="date" className={input} /></div>
         </ActionForm>
       )}
     </Panel>

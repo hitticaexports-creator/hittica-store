@@ -84,6 +84,8 @@ export const statusLinkAction = async (applicationId: string, fd?: FormData) =>
     return `${path}\n${intentNote(outcome).trim()}`;
   });
 export const assignManagerAction = async (ventureId: string, fd: FormData) => run((a) => V.assignManager(a, ventureId, s(fd, "managerId") || null).then(() => "Manager saved."));
+export const suspendVentureAction = async (ventureId: string, fd: FormData) => run((a) => V.suspendVenture(a, ventureId, s(fd, "reason")).then((r) => (r.changed ? "Founder access paused." : "Already paused. Nothing changed.")));
+export const resumeVentureAction = async (ventureId: string, fd: FormData) => run((a) => V.resumeVenture(a, ventureId, s(fd, "reason")).then((r) => (r.changed ? "Founder access restored." : "Not paused. Nothing changed.")));
 export const revokeLinkAction = async (id: string) => run((a) => V.revokeLink(a, id).then(() => "Link revoked."));
 export const addMilestoneAction = async (ventureId: string, fd: FormData) => run((a) => S.addMilestone(a, ventureId, s(fd, "title"), s(fd, "detail"), s(fd, "dueAt") || null).then(() => "Added."));
 export const setMilestoneAction = async (id: string, status: string) => run((a) => S.setMilestoneStatus(a, id, status));

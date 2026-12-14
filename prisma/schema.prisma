@@ -546,6 +546,11 @@ model Venture {
   termsNote            String?
   /// The named Hittica staff contact the founder sees (ADMIN or FINANCE user). Optional; assigned by an admin.
   managerId            String?
+  /// Admin pause: while set, founders of this venture are locked out of every portal path. Onboarding/activation state, data and
+  /// finance/admin access are untouched. Cleared on resume (the reasons live in the audit trail).
+  suspendedAt          DateTime?
+  suspendedReason      String?
+  suspendedById        String?
 
   members       VentureMember[]
   invoices      Invoice[]

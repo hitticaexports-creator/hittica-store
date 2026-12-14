@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import AdminShell from "@/components/admin/AdminShell";
 import { getAdminBadges } from "@/lib/admin/queries";
+import { needActionCount } from "@/lib/admin/founder-badge";
 import { requireAdmin } from "@/lib/auth";
 
 export const metadata: Metadata = {
@@ -23,6 +24,10 @@ async function Badge({ k }: { k: "orders" | "support" | "enquiries" }) {
   return <Count n={counts[k]} />;
 }
 
+async function FounderBadge() {
+  return <Count n={await needActionCount()} />;
+}
+
 async function Account() {
   const user = await requireAdmin();
   return <>{user.email}</>;
@@ -40,6 +45,11 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         support: (
           <Suspense fallback={null}>
             <Badge k="support" />
+          </Suspense>
+        ),
+        ventures: (
+          <Suspense fallback={null}>
+            <FounderBadge />
           </Suspense>
         ),
         enquiries: (

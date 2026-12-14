@@ -13,10 +13,10 @@ export default function VentureLayout({ children, params }: { children: ReactNod
   return (
     <>
       <nav aria-label="Venture sections" className="-mx-4 flex overflow-x-auto border-b border-hairline px-4 sm:mx-0 sm:px-0" data-lenis-prevent>
-        <Link href="/admin/ventures" className={`${tab} text-taupe hover:text-ink`}>← All ventures</Link>
+        <Link href="/admin/ventures" className={`${tab} text-taupe hover:text-ink`}>← All founders</Link>
         <Suspense fallback={null}><Tabs params={params} /></Suspense>
       </nav>
-      <div className="mt-8 grid gap-6">{children}</div>
+      <div className="mt-8 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">{children}</div>
     </>
   );
 }

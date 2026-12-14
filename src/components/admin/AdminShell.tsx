@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
+  Building2,
   ArrowUpLeft,
   Briefcase,
   Handshake,
@@ -32,7 +33,7 @@ const NAV: { key: Key; href: string; label: string; icon: LucideIcon }[] = [
   { key: "b2b", href: "/admin/b2b", label: "B2B Catalogue", icon: Briefcase },
   { key: "enquiries", href: "/admin/b2b/enquiries", label: "B2B Enquiries", icon: Inbox },
   { key: "partners", href: "/admin/partners", label: "Partners", icon: Handshake },
-  { key: "ventures", href: "/admin/ventures", label: "Ventures", icon: Handshake },
+  { key: "ventures", href: "/admin/ventures", label: "Founders", icon: Building2 },
   { key: "orders", href: "/admin/orders", label: "Orders", icon: ReceiptText },
   { key: "support", href: "/admin/support", label: "Support", icon: LifeBuoy },
   { key: "coupons", href: "/admin/coupons", label: "Coupons", icon: TicketPercent },

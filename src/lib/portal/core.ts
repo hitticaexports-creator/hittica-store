@@ -34,8 +34,8 @@ export type Scope = "operational" | "onboarding";
 export async function hasAccess(a: Actor, ventureId: string, db: Db = prisma, scope: Scope = "operational"): Promise<boolean> {
   if (isStaff(a)) return true;
   if (a.role !== "FOUNDER") return false;
-  const m = await db.ventureMember.findUnique({ where: { ventureId_userId: { ventureId, userId: a.id } }, select: { venture: { select: { accessState: true } } } });
-  if (!m) return false;
+  const m = await db.ventureMember.findUnique({ where: { ventureId_userId: { ventureId, userId: a.id } }, select: { venture: { select: { accessState: true, suspendedAt: true } } } });
+  if (!m || m.venture.suspendedAt) return false; // a paused venture is closed to its founders on every path
   return scope === "onboarding" || m.venture.accessState === "ACTIVE";
 }
 

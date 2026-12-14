@@ -27,7 +27,8 @@ export async function requirePortal(scope: "operational" | "onboarding" = "opera
   if (!a || a.role !== "FOUNDER") redirect("/portal/login");
   const [ventureId] = await ventureIdsOf(a);
   if (!ventureId) redirect("/portal/login");
-  const v = await prisma.venture.findUnique({ where: { id: ventureId }, select: { accessState: true } });
+  const v = await prisma.venture.findUnique({ where: { id: ventureId }, select: { accessState: true, suspendedAt: true } });
+  if (v?.suspendedAt) redirect("/portal/paused");
   if (scope === "operational" && v?.accessState !== "ACTIVE") redirect("/portal/billing");
   return { actor: a, ventureId, accessState: v?.accessState ?? "ONBOARDING" };
 }
