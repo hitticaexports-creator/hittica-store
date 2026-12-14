@@ -301,3 +301,14 @@ test("zip: ten listings are accepted and eleven are refused", async () => {
     "images/p11-hero.jpg": jpeg(640, 850),
   })), ArchiveError);
 });
+
+test("hosted workspace pages load the relay helper before using catalogueFetch", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const file of ["Hittica-Day-One.html", "Hittica-B2B.html"]) {
+    const html = readFileSync(`scripts/catalogue-tool/${file}`, "utf8");
+    const helper = html.indexOf('src="/api/admin/catalogue-tool/hosted.js"');
+    assert.ok(helper > 0, `${file} must load hosted.js`);
+    const first = Math.min(...["catalogueFetch(", "b2b/app.js", "<script>"].map((m) => { const i = html.indexOf(m); return i < 0 ? Infinity : i; }));
+    assert.ok(helper < first, `${file} must load hosted.js before the page script`);
+  }
+});

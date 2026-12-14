@@ -2,8 +2,9 @@
 
 The workspace is at `/admin/catalogue-preparation`. A member registers or signs in with a
 Hittica account and verifies their email. An administrator grants or removes access using
-**Admin → Catalogue Staff**. The staff account can prepare retail and B2B listings, export
-ZIPs and import them as drafts. Publishing and Excel import remain administrator actions.
+**Admin → Catalogue Staff**. Staff can prepare retail and B2B listings and upload
+them directly as drafts from the review workflow. The importer also accepts existing
+ZIPs. Publishing and Excel import remain administrator actions.
 
 ## Server setup
 

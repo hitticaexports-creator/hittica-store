@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hittica | B2B catalogue preparation</title>
 <link rel="stylesheet" href="/api/admin/catalogue-tool/b2b/styles.css">
+<script src="/api/admin/catalogue-tool/hosted.js"></script>
 <script src="/api/admin/catalogue-tool/b2b/app.js" defer></script>
 <main>
   <header>
@@ -39,13 +40,11 @@
     <div class="section-head"><h2 id="review-title">Review drafts</h2><span id="draft-count"></span></div>
     <p class="hint">Review the copy against the product facts. Compare the catalogue photo with the original before approval.</p>
     <div id="drafts"></div>
-    <label class="check"><input id="legacy-zip-limit" type="checkbox"> Limit each ZIP to 5 products for older Hittica Admin versions</label>
     <div class="actions">
-      <button type="button" id="export" disabled>Download B2B catalogue ZIP</button>
+      <button type="button" id="export" disabled>Upload as drafts</button>
       <button type="button" id="intake" class="secondary">Save private supplier intake</button>
     </div>
-    <div class="actions" id="export-parts" hidden></div>
-    <a href="/admin/catalogue-preparation?view=b2b-import" target="_blank" rel="noopener">Import B2B drafts</a>
+    <p class="hint">Uploaded listings appear in Hittica Admin for review and publishing.</p>
     <p id="export-status" class="status" role="status"></p>
   </section>
 </main>

@@ -106,7 +106,7 @@
   <header class="top">
     <div><p class="eyebrow">Hittica atelier <span id="tool-version"></span></p><h1 class="brand">Listing preparation</h1></div>
     <ol class="steps" aria-label="Progress">
-      <li id="s1" aria-current="step">1 Prepare</li><li id="s2">2 Review</li><li id="s3">3 Export</li>
+    <li id="s1" aria-current="step">1 Prepare</li><li id="s2">2 Review</li><li id="s3">3 Upload</li>
     </ol>
   </header>
 
@@ -228,26 +228,19 @@
     </div>
 
     <div id="products"></div>
-    <div class="sticky actions"><button id="to-export">Continue to export</button><span class="hint" id="review-status" role="status"></span></div>
+    <div class="sticky actions"><button id="to-export">Continue to upload</button><span class="hint" id="review-status" role="status"></span></div>
   </section>
 
   <!-- ───────────── 3. Export ───────────── -->
   <section class="step" id="export-step" hidden aria-labelledby="export-title">
-    <div class="head"><h2 id="export-title">Export</h2><button class="quiet" id="back-review">← Back to review</button></div>
+    <div class="head"><h2 id="export-title">Upload</h2><button class="quiet" id="back-review">← Back to review</button></div>
     <div id="checklist"></div>
-    <label class="f"><span>ZIP upload format</span>
-      <select id="zip-format" aria-describedby="zip-format-hint">
-        <option value="5">Current Hittica Admin (up to 5 products per ZIP)</option>
-        <option id="large-zip-option" value="batch" selected>Updated Hittica Admin (up to 10 products per ZIP)</option>
-      </select>
-    </label>
-    <p id="zip-format-hint" class="hint"></p>
-    <div class="actions"><button id="intake" class="line">Save private intake</button><button id="grouped">Download product ZIP</button></div>
-    <div class="actions" id="grouped-parts" hidden></div>
-    <p class="hint">Open <a href="/admin/catalogue-preparation?view=retail-import" target="_blank" rel="noopener">Import retail drafts</a> and choose <strong>Bulk Upload</strong>. Preview the ZIP, then import it as drafts. Keep the private intake for your supplier links.</p>
+    <div class="actions"><button id="intake" class="line">Save private intake</button><button id="grouped">Upload as drafts</button></div>
+    <p class="hint">Uploaded products appear in Hittica Admin for review and publishing.</p>
     <p class="status" id="export-status" role="status" aria-live="polite"></p>
   </section>
 </main>
+<script src="/api/admin/catalogue-tool/hosted.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -330,7 +323,6 @@ async function loadConfig() {
   config.poseDefaults = Object.assign(Object.create(null), result.poseDefaults);
   $("tool-version").textContent = `· Tool ${config.version}`;
   $("limits").textContent = `Up to ${config.limits.products} products · ${config.limits.edits} photo edits · ${config.limits.covers} covers per batch · photos exported at ${config.limits.export.join(" × ")} px`;
-  $("large-zip-option").textContent = `Updated Hittica Admin (up to ${config.limits.products} products per ZIP)`;
   updateBulkRowCount();
   renderCategories(config.categories[0]);
   $("new-category-store").replaceChildren(el("option", { value: "", textContent: "Choose a store category" }),
@@ -997,8 +989,7 @@ $("to-export").addEventListener("click", () => {
       el("td", {}, el("span", { className: "pill " + (approvedCovers[p.rowId]?.approved ? "ok" : ""), textContent: approvedCovers[p.rowId]?.approved ? "Cover approved" : "Add cover in Admin" })))))),
     ...notices);
   $("grouped").disabled = Boolean(problems.length);
-  clearGroupedDownloads();
-  updateZipFormatHint();
+  status("export-status", "");
   $("export-step").hidden = false;
   setStep(3);
 });
@@ -1020,27 +1011,24 @@ function storedEntrySize(path, dataLength) {
   return 76 + 2 * new TextEncoder().encode(path).length + dataLength;
 }
 
-async function makeGroupedPackages(compatibilityMode) {
+async function makeGroupedPackages() {
   const { problems } = exportIssues();
   if (problems.length) throw new Error(problems[0]);
   const maxBytes = 20 * 1024 * 1024;
-  const maxProducts = compatibilityMode ? 5 : config.limits.products;
-  const maxFiles = compatibilityMode ? 300 : Infinity;
+  const maxProducts = config.limits.products;
   const packages = [];
   let files = {};
   let products = [];
   let imageBytes = 0;
-  let imageCount = 0;
   const finishPackage = () => {
     files["products.json"] = groupedManifest(products);
     packages.push(makeZip(files));
     files = {};
     products = [];
     imageBytes = 0;
-    imageCount = 0;
   };
-  const fits = (entry, assetBytes, assetCount) =>
-    products.length < maxProducts && imageCount + assetCount + 1 <= maxFiles &&
+  const fits = (entry, assetBytes) =>
+    products.length < maxProducts &&
     22 + imageBytes + assetBytes +
       storedEntrySize("products.json", new Blob([groupedManifest([...products, entry])]).size) <= maxBytes;
   const fetchAsset = async name => {
@@ -1066,60 +1054,28 @@ async function makeGroupedPackages(compatibilityMode) {
     }
     const assets = Object.entries(productFiles);
     const assetBytes = assets.reduce((total, [path, bytes]) => total + storedEntrySize(path, bytes.length), 0);
-    if (!fits(entry, assetBytes, assets.length) && products.length) finishPackage();
-    if (!fits(entry, assetBytes, assets.length)) {
+    if (!fits(entry, assetBytes) && products.length) finishPackage();
+    if (!fits(entry, assetBytes)) {
       throw new Error(`${p.title} exceeds the upload limit on its own. Keep fewer gallery photos and try again.`);
     }
     Object.assign(files, productFiles);
     imageBytes += assetBytes;
-    imageCount += assets.length;
     products.push(entry);
   }
   if (products.length) finishPackage();
   return packages;
 }
-function clearGroupedDownloads() {
-  $("grouped-parts").replaceChildren();
-  $("grouped-parts").hidden = true;
-  status("export-status", "");
-}
-function updateZipFormatHint() {
-  const count = batch.state.length;
-  const compat = $("zip-format").value === "5";
-  const packaging = compat && count > 5 ? " Download and upload each ZIP separately." : "";
-  $("zip-format-hint").textContent = `${count} products in this batch.${packaging} Each ZIP is limited to 20 MiB.`;
-  $("grouped").textContent = compat && count > 5 ? "Prepare ZIP downloads" : "Download product ZIP";
-}
-$("zip-format").addEventListener("change", () => {
-  clearGroupedDownloads();
-  if (batch) updateZipFormatHint();
-});
 $("grouped").addEventListener("click", async () => {
   const button = $("grouped");
-  clearGroupedDownloads();
   button.disabled = true;
-  $("zip-format").disabled = true;
   $("back-review").disabled = true;
-  status("export-status", "Preparing ZIP download. Keep this page open.");
+  status("export-status", "Preparing your upload. Keep this page open.");
   try {
-    const packages = await makeGroupedPackages($("zip-format").value === "5");
-    if (packages.length === 1) {
-      download("hittica-grouped-products.zip", packages[0], "application/zip");
-      status("export-status", "ZIP downloaded. Preview and import it in Hittica Admin.");
-    } else {
-      packages.forEach((zip, index) => {
-        const part = index + 1;
-        const button = el("button", { className: "line", type: "button", textContent: `Download ZIP ${part} of ${packages.length}` });
-        button.addEventListener("click", () => download(`hittica-grouped-products-part-${part}.zip`, zip, "application/zip"));
-        $("grouped-parts").append(button);
-      });
-      $("grouped-parts").hidden = false;
-      status("export-status", "Download and import each ZIP separately in Hittica Admin.");
-    }
+    const packages = await makeGroupedPackages();
+    await uploadCatalogueDrafts(packages, "retail", (message, error) => status("export-status", message, error));
   } catch (e) { status("export-status", e.message, true); }
   finally {
     button.disabled = false;
-    $("zip-format").disabled = false;
     $("back-review").disabled = false;
   }
 });

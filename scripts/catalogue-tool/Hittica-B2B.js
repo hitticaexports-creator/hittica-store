@@ -45,10 +45,8 @@ function updateReview() {
     drafts.some(draft => !draft.imageVersion || !draft.part("approved").checked || draft.editingImage);
 }
 
-function clearExportDownloads() {
-  $("export-parts").replaceChildren();
-  $("export-parts").hidden = true;
-  status($("export-status"), "");
+function clearUploadStatus() {
+  if (!exporting) status($("export-status"), "");
 }
 
 async function request(path, data) {
@@ -129,7 +127,7 @@ async function updateImage(item, action) {
 }
 
 function addDraft(item) {
-  clearExportDownloads();
+  clearUploadStatus();
   const card = $("draft-template").content.firstElementChild.cloneNode(true);
   const part = name => card.querySelector(`[data-part="${name}"]`);
   item.part = part;
@@ -146,12 +144,12 @@ function addDraft(item) {
   part("use").hidden = !item.manual;
   status(part("copy-status"), item.warning, Boolean(item.warning));
   for (const action of ["clean", "replace", "use"]) part(action).addEventListener("click", () => {
-    clearExportDownloads();
+    clearUploadStatus();
     updateImage(item, action);
   });
   part("approved").addEventListener("change", updateReview);
   part("remove").addEventListener("click", () => {
-    clearExportDownloads();
+    clearUploadStatus();
     drafts.splice(drafts.indexOf(item), 1);
     card.remove();
     updateReview();
@@ -190,44 +188,22 @@ $("prepare").addEventListener("submit", async event => {
   }
 });
 
-$("legacy-zip-limit").addEventListener("change", clearExportDownloads);
-$("drafts").addEventListener("input", clearExportDownloads);
+$("drafts").addEventListener("input", clearUploadStatus);
 $("export").addEventListener("click", async () => {
   if (exporting) return;
   exporting = true;
-  clearExportDownloads();
-  $("legacy-zip-limit").disabled = true;
+  status($("export-status"), "Preparing your upload. Keep this page open.");
   updateReview();
   try {
     const items = drafts.map(item => ({
       id: item.id, imageVersion: item.imageVersion, approved: item.part("approved").checked, listing: readListing(item),
     }));
-    const limit = $("legacy-zip-limit").checked ? 5 : config.limit;
-    const packages = [];
-    for (let start = 0; start < items.length; start += limit) {
-      packages.push(await request("export", { items: items.slice(start, start + limit) }));
-    }
-    if (packages.length === 1) {
-      download("hittica-b2b-catalogue.zip", packages[0]);
-      status($("export-status"), "B2B catalogue ZIP downloaded. Preview and import it in B2B Catalogue in Hittica Admin.");
-    } else {
-      packages.forEach((zip, index) => {
-        const part = index + 1;
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "secondary";
-        button.textContent = `Download ZIP ${part} of ${packages.length}`;
-        button.addEventListener("click", () => download(`hittica-b2b-catalogue-part-${part}.zip`, zip));
-        $("export-parts").append(button);
-      });
-      $("export-parts").hidden = false;
-      status($("export-status"), "Download and import each ZIP separately in B2B Catalogue in Hittica Admin.");
-    }
+    const archive = await request("export", { items });
+    await uploadCatalogueDrafts([archive], "b2b", (message, error) => status($("export-status"), message, error));
   } catch (error) {
     status($("export-status"), error.message, true);
   } finally {
     exporting = false;
-    $("legacy-zip-limit").disabled = false;
     updateReview();
   }
 });
