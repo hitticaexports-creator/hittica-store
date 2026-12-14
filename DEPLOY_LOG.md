@@ -5,6 +5,7 @@ Process and rollback rules: see **Deployment & Rollback Protocol** in `CLAUDE.md
 
 | Date / time (server) | Commit | Summary | DB backup (`/var/www/hittica-data/backups/`) |
 | --- | --- | --- | --- |
+| 2026-12-14 08:53 | `52493b9` | Catalogue uploads up to 20 MiB (Next proxy body limit 22 MiB); retail drafts deduped by stored source-URL hash instead of name; stronger Hittica copy prompts + supplier-name rejection; manual B2B drafts keep separate identities. No migrations; `hittica-catalogue` worker restarted. | `prod-2026-12-14-0853.db` |
 | 2026-12-14 07:40 | `e16a0eb` | Hosted Listing Preparation: load `hosted.js` in both workspace pages (fixes disabled seller/category dropdowns); "Upload as drafts" for retail and B2B via existing importers. No migrations; `hittica-catalogue` worker restarted. | `prod-2026-12-14-0740.db` |
 | 2026-12-14 06:34 | `3840b31` | Hosted Listing Preparation: `CATALOGUE_STAFF` role (workspace + draft imports only), loopback worker relay, Admin → Catalogue Staff; B2B ZIP limit 10. No schema migration. Worker venv/unit/token/seller registry installed; worker stays stopped until `OPENAI_API_KEY` is added to `/etc/hittica-catalogue/worker.env`. | `prod-2026-12-14-0634.db` |
 | 2026-12-10 15:08 | `6b35fcb` | Admin products: row checkboxes, delete selected / delete all (typed confirm), bulk edit (visibility, featured, 3D hero, category, price set/%), per-row edit + delete; `POST /api/admin/products/bulk`. No migrations. | `prod-2026-12-10-1508.db` |
