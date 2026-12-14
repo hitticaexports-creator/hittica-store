@@ -991,11 +991,15 @@ model InvoiceCheckout {
   currency    String
   livemode    Boolean   @default(false)
   url         String?
-  /// OPEN | COMPLETE | EXPIRED | NEEDS_REVIEW
+  /// PENDING (claimed, Stripe call not confirmed yet; sessionId is a placeholder) | OPEN | COMPLETE | EXPIRED | NEEDS_REVIEW
   status      String    @default("OPEN")
+  /// Claimed attempt number + the session expiry persisted at claim time, so every retry sends an identical payload.
+  attempt     Int       @default(0)
+  expiresAt   DateTime?
   createdAt   DateTime  @default(now())
   completedAt DateTime?
 
+  @@unique([invoiceId, attempt])
   @@index([invoiceId, status])
 }
 
@@ -1003,6 +1007,7 @@ model InvoiceCheckout {
 model StripeEvent {
   id         String   @id
   type       String
+  /// received (in flight / interrupted) | failed (retry now) | paid | rejected | needs_review | expired | ignored
   outcome    String
   receivedAt DateTime @default(now())
 }

@@ -69,7 +69,7 @@ test("sync: staff + pilot venture + flag only; writes SALES batch (zeros superse
   assert.deepEqual([r.orders, r.revenueCents, r.days], [1, 4_000, 3]);
   const a = await AN.loadAnalytics(founder, venture.id, { kind: "SALES" });
   assert.equal(a.totals.orders, 1); assert.equal(a.totals.revenue_cents, 4_000);
-  assert.equal(a.source.label, "Shopify sync (read-only)");
+  assert.match(a.source.label, /^Shopify sync \(read-only/);
   // a later sync where that day is now fully refunded supersedes with zero
   await CS.syncShopifySales(admin, venture.id, { env, fetchImpl: async () => page([node("2026-12-14T09:00:00Z", "REFUNDED", "40.00")], null), now: NOW, days: 3 });
   assert.equal((await AN.loadAnalytics(founder, venture.id, { kind: "SALES" })).totals.revenue_cents, 0);
@@ -90,4 +90,18 @@ test("fallback: CSV sales import and manual entry still work; adapter list is ho
   assert.equal(shop.state, "ready"); assert.equal(shop.connected, false);
   for (const id of ["meta", "tiktok", "courier"]) assert.notEqual(list.find((x: any) => x.id === id).state, "ready");
   assert.equal(AD.adapterStatuses({}).find((x: any) => x.id === "shopify").state, "no_credentials");
+});
+
+test("tenant binding: a store is pinned to its venture; another store or another venture is refused; never a cash receipt", async () => {
+  const fetchImpl = async () => page([node("2026-12-14T09:00:00Z", "PAID", "40.00")], null);
+  const v2 = await P.venture.create({ data: { name: "Second", isDemo: true, accessState: "ACTIVE" } });
+  // same store, second venture: refused (data stays with the first venture)
+  await assert.rejects(() => CS.syncShopifySales(admin, v2.id, { env: { ...env, SHOPIFY_VENTURE_ID: v2.id }, fetchImpl, now: NOW }), (e: any) => e.status === 409 && /different venture/.test(e.message));
+  // same venture, different store: refused
+  await assert.rejects(() => CS.syncShopifySales(admin, venture.id, { env: { ...env, SHOPIFY_STORE_DOMAIN: "other-store.myshopify.com" }, fetchImpl, now: NOW }), (e: any) => e.status === 409 && /different Shopify store/.test(e.message));
+  assert.equal(await P.metricPoint.count({ where: { ventureId: v2.id } }), 0);
+  assert.equal((await P.auditEvent.findFirst({ where: { action: "shopify.synced" } })).meta.domain, "demo-store.myshopify.com");
+  // imported sales are analytics only: no ledger entries, and no settlement input
+  assert.equal(await P.ledgerEntry.count(), 0);
+  assert.equal(await P.metricPoint.count({ where: { ventureId: venture.id, kind: "SALES", channel: "shopify" } }) > 0, true);
 });

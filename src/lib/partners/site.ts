@@ -53,13 +53,24 @@ export const isPassthrough = (pathname: string) =>
  */
 export const legacyRedirectsEnabled = () => process.env.PARTNERS_LEGACY_REDIRECTS === "1";
 
-const RETAIL_PATHS = [/^\/shop(\/[a-z0-9-]+)?$/, /^\/product\/[a-z0-9-]+$/, /^\/account(\/[a-z0-9/-]*)?$/, /^\/checkout$/, /^\/order-confirmation\/[A-Za-z0-9-]+$/];
+/*
+ * Two kinds of moved path:
+ *  - PUBLIC catalogue (shop, category, product): permanent 301, query string kept (filters are public).
+ *  - PRIVATE / session paths (account, checkout, order confirmation): TEMPORARY 307 to the retail entry page, with the query
+ *    string and any order number DROPPED (no reference tokens travel in a URL). Customer sessions and order-access cookies
+ *    belong to the host that set them and do not travel from hittica.store to hittica.com: a visitor lands on the retail
+ *    sign-in/home and has to sign in again, and an old order-confirmation link cannot be honoured (cutover limitation).
+ */
+const PUBLIC_RETAIL = [/^\/shop(\/[a-z0-9-]+)?$/, /^\/product\/[a-z0-9-]+$/];
+const PRIVATE_RETAIL: [RegExp, string][] = [[/^\/account(\/[a-z0-9/-]*)?$/, "/account"], [/^\/checkout$/, "/checkout"], [/^\/order-confirmation\/[A-Za-z0-9-]+$/, "/account"]];
 
-export function legacyTarget(pathname: string, search = ""): { url: string; sameHost: boolean } | null {
+export type LegacyTarget = { url: string; sameHost: boolean; status: 301 | 307 };
+export function legacyTarget(pathname: string, search = ""): LegacyTarget | null {
   if (!legacyRedirectsEnabled() || isPartnerRoute(pathname) || isPassthrough(pathname)) return null;
-  if (pathname === "/b2b" || pathname.startsWith("/b2b/")) return { url: "/trade", sameHost: true };
-  if (RETAIL_PATHS.some((r) => r.test(pathname))) return { url: `${retailOrigin()}${pathname}${pathname.startsWith("/shop") ? search : ""}`, sameHost: false };
-  return null;
+  if (pathname === "/b2b" || pathname.startsWith("/b2b/")) return { url: "/trade", sameHost: true, status: 301 };
+  if (PUBLIC_RETAIL.some((r) => r.test(pathname))) return { url: `${retailOrigin()}${pathname}${pathname.startsWith("/shop") ? search : ""}`, sameHost: false, status: 301 };
+  const hit = PRIVATE_RETAIL.find(([r]) => r.test(pathname));
+  return hit ? { url: `${retailOrigin()}${hit[1]}`, sameHost: false, status: 307 } : null;
 }
 
 /** Canonical origins. Partner pages and retail pages never share one. */

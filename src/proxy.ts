@@ -29,7 +29,7 @@ function surface(req: NextRequest): NextResponse | null {
     if (isPassthrough(pathname)) return null;
     if (isPartnerRoute(pathname)) return rewrite(req, pathname === "/" ? PARTNER_PREFIX : `${PARTNER_PREFIX}${pathname}`);
     const legacy = legacyTarget(pathname, req.nextUrl.search);
-    if (legacy) return NextResponse.redirect(legacy.sameHost ? new URL(legacy.url, req.url) : legacy.url, 301);
+    if (legacy) return NextResponse.redirect(legacy.sameHost ? new URL(legacy.url, req.url) : legacy.url, legacy.status);
     return rewrite(req, MISSING);
   }
   if (direct) return rewrite(req, MISSING); // internal tree; not reachable from retail hosts

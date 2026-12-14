@@ -133,6 +133,6 @@ export async function loadAnalytics(actor: Actor, ventureId: string, f: Analytic
     channels: channels.map((c) => c.channel).sort(),
     batches,
     /** What the UI shows as the source badge: where the numbers came from and when they were last loaded. Never "connected". */
-    source: last ? { label: last.source === "CSV" ? "CSV import" : last.source === "SHOPIFY" ? "Shopify sync (read-only)" : "Manual entry", updatedAt: last.createdAt, demo: last.isDemo } : null,
+    source: last ? { label: last.source === "CSV" ? "CSV import" : last.source === "SHOPIFY" ? "Shopify sync (read-only; sales analytics, not cash receipts)" : "Manual entry", updatedAt: last.createdAt, demo: last.isDemo } : null,
   };
 }

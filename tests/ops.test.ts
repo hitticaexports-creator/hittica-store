@@ -85,12 +85,16 @@ test("legacy redirects: off by default; on maps retail paths to .com and /b2b to
   delete process.env.PARTNERS_LEGACY_REDIRECTS;
   assert.equal(S.legacyTarget("/shop"), null);
   process.env.PARTNERS_LEGACY_REDIRECTS = "1"; process.env.RETAIL_SITE_URL = "https://hittica.com";
-  assert.deepEqual(S.legacyTarget("/shop/belts", "?sort=price"), { url: "https://hittica.com/shop/belts?sort=price", sameHost: false });
-  assert.deepEqual(S.legacyTarget("/product/atelier-bifold"), { url: "https://hittica.com/product/atelier-bifold", sameHost: false });
-  assert.deepEqual(S.legacyTarget("/account/orders"), { url: "https://hittica.com/account/orders", sameHost: false });
-  assert.deepEqual(S.legacyTarget("/order-confirmation/HT-123456"), { url: "https://hittica.com/order-confirmation/HT-123456", sameHost: false });
-  assert.deepEqual(S.legacyTarget("/b2b"), { url: "/trade", sameHost: true });
-  assert.deepEqual(S.legacyTarget("/b2b/category/x"), { url: "/trade", sameHost: true });
+  assert.deepEqual(S.legacyTarget("/shop/belts", "?sort=price"), { url: "https://hittica.com/shop/belts?sort=price", sameHost: false, status: 301 });
+  assert.deepEqual(S.legacyTarget("/product/atelier-bifold"), { url: "https://hittica.com/product/atelier-bifold", sameHost: false, status: 301 });
+  // private/session paths: temporary 307, entry page only, no query, no order number
+  assert.deepEqual(S.legacyTarget("/account/orders", "?token=secret"), { url: "https://hittica.com/account", sameHost: false, status: 307 });
+  assert.deepEqual(S.legacyTarget("/checkout", "?x=1"), { url: "https://hittica.com/checkout", sameHost: false, status: 307 });
+  const conf = S.legacyTarget("/order-confirmation/HT-123456", "?payment_intent=pi_secret");
+  assert.deepEqual(conf, { url: "https://hittica.com/account", sameHost: false, status: 307 });
+  assert.equal(JSON.stringify(conf).includes("HT-123456") || JSON.stringify(conf).includes("pi_secret"), false);
+  assert.deepEqual(S.legacyTarget("/b2b"), { url: "/trade", sameHost: true, status: 301 });
+  assert.deepEqual(S.legacyTarget("/b2b/category/x"), { url: "/trade", sameHost: true, status: 301 });
   for (const p of ["/about", "/trade", "/founders", "/portal/login", "/api/portal/x", "/admin", "/cart", "/unknown", "/shop/Bad%20Slug/extra"]) assert.equal(S.legacyTarget(p), null, p);
   delete process.env.PARTNERS_LEGACY_REDIRECTS;
 });

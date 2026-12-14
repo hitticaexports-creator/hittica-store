@@ -19,7 +19,10 @@ export async function POST(req: Request) {
     return fail("Invalid signature", 400);
   }
   try {
-    return json({ received: true, outcome: await applyStripeEvent(event) });
+    const outcome = await applyStripeEvent(event);
+    // "retry" = in flight elsewhere, or a Hittica session whose row is not linked yet: a non-2xx makes Stripe redeliver.
+    if (outcome === "retry") return fail("Not ready, retry", 503);
+    return json({ received: true, outcome });
   } catch (e) {
     console.error("[partners] stripe webhook failed", event.id, e instanceof Error ? e.message : "error");
     return fail("Processing failed", 500);
