@@ -10,7 +10,7 @@ Branch `feature/hittica-partners-phase1`. **Nothing pushed, deployed, or sent. N
 | `npx tsc --noEmit` | 0 errors |
 | `npm run lint` | 0 errors |
 | `npm test` | **93 tests, 93 pass, 0 fail** (76 at `839dc1f`; `ops` 4, `stripe-invoice` 8, `channels` 5, +) |
-| `node scripts/partners-smoke.mjs` | 29 checks against the running preview, all pass (host isolation, canonicals, robots, founder + finance sessions, tenant view, manager name only, application POST) |
+| `node scripts/partners-smoke.mjs` | 29 checks against the running preview, all pass (a fresh email per run: the application endpoint rate-limits repeats by design) (host isolation, canonicals, robots, founder + finance sessions, tenant view, manager name only, application POST) |
 | `npm run build` | passes, 153/153 static pages |
 | Migrations | 16, clean replay applies; `Settlement` guard triggers verified directly in raw SQLite (signed-off row refuses UPDATE and DELETE; draft finalises once; every integrity trigger and the one-onboarding-invoice index present). Upgrade-from-Phase-3 preservation was verified separately by Codex and not repeated. |
 

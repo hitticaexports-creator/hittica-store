@@ -58,7 +58,7 @@ check("guest /finance redirected to sign-in", (await req(R, "/finance")).status 
 
 const post = (path, body) => req(P, path, { method: "POST", headers: { Origin: `http://${P}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const stamp = Date.now().toString(36).padEnd(12, "0");
-const f = await post("/api/partners/apply", { idempotencyKey: `smoke-founder-${stamp}`, fullName: "Smoke Founder", email: "smoke.founder@example.test", country: "Ireland", track: "CATALOG", stage: "IDEA", categories: ["Belts"], message: "Smoke application, synthetic data only.", consent: true, consentVersion: "2026-12-14" });
+const f = await post("/api/partners/apply", { idempotencyKey: `smoke-founder-${stamp}`, fullName: "Smoke Founder", email: `smoke.${stamp}@example.test`, country: "Ireland", track: "CATALOG", stage: "IDEA", categories: ["Belts"], message: "Smoke application, synthetic data only.", consent: true, consentVersion: "2026-12-14" });
 check("founder application 201", f.status === 201);
 
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nAll smoke checks passed");
