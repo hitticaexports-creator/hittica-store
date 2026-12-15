@@ -4,16 +4,10 @@ import { Suspense } from "react";
 import B2BImport from "@/components/admin/b2b/B2BImport";
 import BulkUpload from "@/components/admin/products/BulkUpload";
 import { requireUser } from "@/lib/auth";
-import { CATALOGUE_PREPARATION, CATALOGUE_TOOL_API } from "@/lib/catalogue-access";
+import { CATALOGUE_PREPARATION, CATALOGUE_TOOL_API, CATALOGUE_VIEWS } from "@/lib/catalogue-access";
 import { catalogueUser } from "@/lib/catalogue-access.server";
 
 export const metadata: Metadata = { title: "Listing Preparation | Hittica", robots: { index: false, follow: false } };
-const VIEWS = [
-  ["retail", "Prepare retail"],
-  ["b2b", "Prepare B2B"],
-  ["retail-import", "Import retail drafts"],
-  ["b2b-import", "Import B2B drafts"],
-] as const;
 
 async function Workspace({ searchParams }: PageProps<"/admin/catalogue-preparation">) {
   await requireUser(CATALOGUE_PREPARATION);
@@ -22,7 +16,7 @@ async function Workspace({ searchParams }: PageProps<"/admin/catalogue-preparati
     return <main id="main" className="mx-auto max-w-3xl px-6 py-16">Catalogue access is required. Ask your Hittica administrator to grant access to this account.</main>;
   }
   const requested = (await searchParams).view;
-  const view = VIEWS.find(([key]) => key === requested)?.[0] ?? "retail";
+  const view = CATALOGUE_VIEWS.find(([key]) => key === requested)?.[0] ?? "retail";
   const src = view === "b2b" ? `${CATALOGUE_TOOL_API}/b2b` : CATALOGUE_TOOL_API;
 
   return (
@@ -36,7 +30,7 @@ async function Workspace({ searchParams }: PageProps<"/admin/catalogue-preparati
         {user.role === "CATALOGUE_STAFF" && <Link href="/account" className="text-sm underline">My account</Link>}
       </div>
       <nav aria-label="Catalogue workspace" className="my-6 flex flex-wrap gap-2 border-b border-hairline pb-3">
-        {VIEWS.map(([key, label]) => (
+        {CATALOGUE_VIEWS.map(([key, label]) => (
           <Link key={key} href={`${CATALOGUE_PREPARATION}?view=${key}`} aria-current={view === key ? "page" : undefined}
             className={`border px-4 py-2 text-sm ${view === key ? "border-ink bg-ink text-canvas" : "border-hairline text-taupe hover:text-ink"}`}>
             {label}

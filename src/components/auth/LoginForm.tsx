@@ -6,6 +6,7 @@ import { signIn } from "next-auth/react";
 import { useState, type FormEvent } from "react";
 import OtpCodeStep, { requestOtp } from "@/components/auth/OtpCodeStep";
 import { btnPrimary, inputBase } from "@/components/ui/atoms";
+import { CATALOGUE_PREPARATION } from "@/lib/catalogue-access";
 
 /** Only allow same-site relative redirects. */
 export function safeCallback(raw: string | null, fallback = "/account") {
@@ -19,8 +20,8 @@ export default function LoginForm() {
   const params = useSearchParams();
   const callbackUrl = safeCallback(params.get("callbackUrl"));
   const adminOnly = params.get("reason") === "admin";
-  // Admins always use their password; customers default to an email code.
-  const [mode, setMode] = useState<Mode>(adminOnly ? "password" : "code");
+  const catalogueLogin = callbackUrl.split("?", 1)[0] === CATALOGUE_PREPARATION;
+  const [mode, setMode] = useState<Mode>(adminOnly || catalogueLogin ? "password" : "code");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,9 +99,10 @@ export default function LoginForm() {
 
   return (
     <div className="space-y-8">
-      {adminOnly && (
+      {(adminOnly || catalogueLogin) && (
         <p role="status" className="border-l border-brass pl-4 text-sm text-ink/80">
-          The atelier office is reserved for administrators. Sign in with an admin account to continue.
+          {catalogueLogin ? "Sign in with your Hittica staff or administrator account to prepare listings."
+            : "The atelier office is reserved for administrators. Sign in with an admin account to continue."}
         </p>
       )}
       {tabs}

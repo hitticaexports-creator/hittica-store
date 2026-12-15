@@ -10,6 +10,8 @@
  * release decision sets PARTNER_HOSTS (e.g. "hittica.store,www.hittica.store") on the server.
  */
 
+import { CATALOGUE_PREPARATION, CATALOGUE_VIEWS } from "@/lib/catalogue-access";
+
 export const PARTNER_PREFIX = "/partners";
 
 const list = (v: string | undefined, fallback: string) =>
@@ -68,6 +70,12 @@ export type LegacyTarget = { url: string; sameHost: boolean; status: 301 | 307 }
 export function legacyTarget(pathname: string, search = ""): LegacyTarget | null {
   if (!legacyRedirectsEnabled() || isPartnerRoute(pathname) || isPassthrough(pathname)) return null;
   if (pathname === "/b2b" || pathname.startsWith("/b2b/")) return { url: "/trade", sameHost: true, status: 301 };
+  if (pathname === CATALOGUE_PREPARATION) {
+    const url = new URL(CATALOGUE_PREPARATION, retailOrigin());
+    const view = new URLSearchParams(search).get("view");
+    if (view && CATALOGUE_VIEWS.some(([key]) => key === view)) url.searchParams.set("view", view);
+    return { url: url.href, sameHost: false, status: 307 };
+  }
   if (PUBLIC_RETAIL.some((r) => r.test(pathname))) return { url: `${retailOrigin()}${pathname}${pathname.startsWith("/shop") ? search : ""}`, sameHost: false, status: 301 };
   const hit = PRIVATE_RETAIL.find(([r]) => r.test(pathname));
   return hit ? { url: `${retailOrigin()}${hit[1]}`, sameHost: false, status: 307 } : null;

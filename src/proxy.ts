@@ -28,7 +28,8 @@ function surface(req: NextRequest): NextResponse | null {
     if (direct) return rewrite(req, MISSING); // the internal prefix is not a public URL
     if (isPassthrough(pathname)) return null;
     if (isPartnerRoute(pathname)) return rewrite(req, pathname === "/" ? PARTNER_PREFIX : `${PARTNER_PREFIX}${pathname}`);
-    const legacy = legacyTarget(pathname, req.nextUrl.search);
+    const catalogueWrite = pathname === CATALOGUE_PREPARATION && req.method !== "GET" && req.method !== "HEAD";
+    const legacy = catalogueWrite ? null : legacyTarget(pathname, req.nextUrl.search);
     if (legacy) return NextResponse.redirect(legacy.sameHost ? new URL(legacy.url, req.url) : legacy.url, legacy.status);
     return rewrite(req, MISSING);
   }
@@ -71,7 +72,7 @@ export async function proxy(req: NextRequest) {
     if (token?.role !== "ADMIN") {
       const url = new URL("/login", req.url);
       url.searchParams.set("callbackUrl", `${pathname}${search}`);
-      url.searchParams.set("reason", "admin");
+      if (pathname !== CATALOGUE_PREPARATION) url.searchParams.set("reason", "admin");
       return NextResponse.redirect(url);
     }
     return NextResponse.next();

@@ -1,7 +1,8 @@
 /* Hittica Partners: host isolation helpers and submission validation (no database). */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isPartnerHost, isPartnerRoute, isPassthrough, partnerCanonical, retailOrigin } from "@/lib/partners/site";
+import { isPartnerHost, isPartnerRoute, isPassthrough, legacyTarget, partnerCanonical, retailOrigin } from "@/lib/partners/site";
+import { CATALOGUE_PREPARATION, CATALOGUE_TOOL_API } from "@/lib/catalogue-access";
 import { SubmissionError, idempotencyKey, parseFounder, parseRfq } from "@/lib/partners/submissions.server";
 import { PRIVACY_CONSENT_VERSION, allowedFounderTargets, allowedRfqTargets, nextFounderStatus, nextRfqStatus } from "@/lib/partners/journey";
 
@@ -30,6 +31,24 @@ test("canonicals never share an origin", () => {
   assert.equal(partnerCanonical("/founders"), "https://hittica.store/founders");
   assert.equal(partnerCanonical("/"), "https://hittica.store");
   assert.notEqual(new URL(retailOrigin()).host, new URL(partnerCanonical("/")).host);
+});
+
+test("legacy catalogue bookmarks redirect only to the retail workspace and keep its selected tab", (t) => {
+  const saved = process.env.PARTNERS_LEGACY_REDIRECTS;
+  t.after(() => {
+    if (saved === undefined) delete process.env.PARTNERS_LEGACY_REDIRECTS;
+    else process.env.PARTNERS_LEGACY_REDIRECTS = saved;
+  });
+
+  process.env.PARTNERS_LEGACY_REDIRECTS = "0";
+  assert.equal(legacyTarget(CATALOGUE_PREPARATION), null);
+  process.env.PARTNERS_LEGACY_REDIRECTS = "1";
+  const url = new URL(CATALOGUE_PREPARATION, retailOrigin()).href;
+  assert.deepEqual(legacyTarget(CATALOGUE_PREPARATION, "?view=b2b-import&next=https://other.example"), {
+    url: `${url}?view=b2b-import`, sameHost: false, status: 307,
+  });
+  assert.equal(legacyTarget(CATALOGUE_PREPARATION, "?view=unknown")?.url, url);
+  for (const path of ["/admin", "/admin/orders", CATALOGUE_TOOL_API]) assert.equal(legacyTarget(path), null);
 });
 
 test("founder application: normalises and validates", () => {

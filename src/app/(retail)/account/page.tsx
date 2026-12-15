@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Suspense } from "react";
 import { StatusPill } from "@/components/account/OrderTimeline";
 import { getAccountOverview } from "@/lib/account";
+import { CATALOGUE_PREPARATION } from "@/lib/catalogue-access";
 import { formatPrice } from "@/lib/format";
 
 const pieces = (items: { quantity: number }[]) => {
@@ -28,6 +29,11 @@ async function Overview() {
         Hello, <em className="text-cognac">{first}.</em>
       </h1>
       <p className="mt-4 text-sm text-taupe">{user.email}</p>
+      {(user.role === "CATALOGUE_STAFF" || user.role === "ADMIN") && (
+        <Link href={CATALOGUE_PREPARATION} className="mt-6 inline-block text-sm text-cognac underline underline-offset-4">
+          Listing Preparation
+        </Link>
+      )}
 
       <dl className="mt-14 grid grid-cols-3 border-y border-hairline">
         {stats.map((s) => (
